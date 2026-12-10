@@ -917,7 +917,10 @@ function vbRow(id){
     if(typeof toast==="function")toast(on?"Go viral is on":"Go viral is off")};
   return row;
 }
-const placeRow=(h,row)=>{if(/^(H\d|HEADER)$/.test(h.tagName)||/title|header/i.test(h.className))h.insertAdjacentElement("afterend",row);else h.insertAdjacentElement("afterbegin",row)};
+const placeRow=(h,row)=>{
+  if(!/^(H\d|HEADER)$/.test(h.tagName)&&!/title|header/i.test(h.className)){h.insertAdjacentElement("afterbegin",row);return}
+  const sc=window.__bsScreenOf?window.__bsScreenOf(h):null;
+  if(sc&&sc.keep!==sc.root)sc.keep.insertAdjacentElement("afterend",row);else h.insertAdjacentElement("afterend",row)};
 const titles=()=>[...document.querySelectorAll("h1,h2,h3,h4,header,.sheetTitle,.modalTitle,[class*='title' i],[class*='header' i]")]
   .filter(x=>!x.closest("button,a,#igCam,#bsLook,#bsModTabs")&&x.children.length<4&&(x.textContent||"").trim().length<40&&x.getBoundingClientRect().width>0);
 function vbInjectSetting(){
@@ -1106,6 +1109,20 @@ function canCustomize(){try{
   const roles=[u.role,u.rank,...(Array.isArray(u.roles)?u.roles:[]),...(Array.isArray(u.badges)?u.badges.map(b=>b&&(b.role||b.name||b)):[])].filter(Boolean).map(String);
   return LOOK_USERS.includes(name)||roles.some(r=>LOOK_ROLES.test(r.trim()))||u.isAdmin===true||u.isMod===true||u.isStaff===true||u.isDeveloper===true;
 }catch(_){return false}}
+/* the whole screen/panel a title belongs to (not the little header bar it sits in), and the block inside it holding the title */
+function screenOf(h){
+  let e=h.parentElement,root=null;
+  while(e&&e!==document.body){
+    if(e.matches(".modal,.sheet,[role='dialog']")){root=e;break}
+    const r=e.getBoundingClientRect();if(r.height>=innerHeight*.5&&r.width>=Math.min(innerWidth,360)*.8){root=e;break}
+    e=e.parentElement}
+  root=root||h.parentElement;
+  /* step into a modal's card if the overlay only wraps it */
+  while(root.children.length===1&&root.firstElementChild.contains(h)&&root.firstElementChild!==h)root=root.firstElementChild;
+  let keep=h;while(keep.parentElement&&keep.parentElement!==root)keep=keep.parentElement;
+  return {root,keep};
+}
+window.__bsScreenOf=screenOf;
 const MOD_RE=/\b(mod(erator)?\s*tools?|mod\s*panel|admin\s*(panel|tools?)|staff\s*tools?)\b/i;
 const IC_PTR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l5 12 1.8-5.2L21 14z"/><path d="M7.2 2.2l.8 2.9M2.2 7.2l2.9.8M12 3.5l-1.5 2.5M3.5 12l2.5-1.5"/></svg>';
 const IC_HAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12l-8.4 8.4a2 2 0 0 1-2.8-2.8L12.2 9"/><path d="M17.6 15L22 10.6M20.9 11.7l-1.3-1.3a2 2 0 0 1-.6-1.4V7.9l-2.3-2.3A6 6 0 0 0 12.5 4H9l.9.8a6.2 6.2 0 0 1 2.1 4.6V11l2 2h1.2a2 2 0 0 1 1.4.6l1.3 1.3"/></svg>';
@@ -1117,13 +1134,12 @@ function injectBtn(){
   document.querySelectorAll(".bsTab,.bsModBtn").forEach(e=>e.remove());   /* old buttons from the last version */
   if(!canCustomize()){document.querySelectorAll("#bsModTabs,#bsModLook").forEach(e=>e.remove());return}
   modHeads().forEach(h=>{
-    const root=h.closest(".modal,.sheet,[role='dialog']")||h.parentElement;if(!root||root.querySelector("#bsModTabs"))return;
-    /* the part of the Mod tool that holds the title stays; everything below it is the "Role assigning" page */
-    let keep=h;while(keep.parentElement&&keep.parentElement!==root)keep=keep.parentElement;
+    const {root,keep}=screenOf(h);if(!root||root.querySelector("#bsModTabs")||document.getElementById("bsModTabs"))return;
+    /* the block with the Mod tool title stays; everything below it is the "Role assigning" page */
     const tabs=document.createElement("div");tabs.id="bsModTabs";tabs.setAttribute("role","tablist");
     tabs.innerHTML=`<button type="button" role="tab" data-tab="roles" class="on" aria-selected="true">${IC_PTR}<span>Role assigning</span></button><button type="button" role="tab" data-tab="look" aria-selected="false">${IC_HAM}<span>Customize</span></button>`;
     const panel=document.createElement("div");panel.id="bsModLook";panel.hidden=true;
-    root.insertAdjacentElement("afterbegin",tabs);keep.insertAdjacentElement("afterend",panel);   /* tabs at the very top of the Mod tool */
+    keep.insertAdjacentElement("afterend",tabs);tabs.insertAdjacentElement("afterend",panel);   /* tabs right under the Mod tool title, full width */
     const pages=()=>[...root.children].filter(c=>c!==keep&&c!==tabs&&c!==panel);
     tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;
       const look=b.dataset.tab==="look";
