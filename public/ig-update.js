@@ -909,13 +909,31 @@ window.bsSetViral=on=>{let st=vbState()||{start:Date.now(),last:Date.now(),fol:0
 setInterval(vbTick,4000);
 let vcT=0;new MutationObserver(()=>{clearTimeout(vcT);vcT=setTimeout(vbCount,200)}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
 /* the switch, in everyone's Settings */
-function vbInjectSetting(){
-  const h=[...document.querySelectorAll("h1,h2,h3,.sheetTitle,.modalTitle,[class*='title' i]")].find(x=>x.children.length<3&&/^\s*settings\s*$/i.test(x.textContent)&&x.getBoundingClientRect().width>0);
-  if(!h||document.getElementById("bsViralRow")||!igUid())return;
-  const row=document.createElement("div");row.id="bsViralRow";
+function vbRow(id){
+  const row=document.createElement("div");row.id=id;row.className="bsViralRow";
   row.innerHTML=`<div><b>Go viral</b><small>Bot fans like, comment and follow you like you're famous. Turn it off to freeze everything where it is; turn it on to keep growing.</small></div><button type="button" class="bsSw ${vbOn()?"on":""}" aria-pressed="${vbOn()}" aria-label="Go viral"></button>`;
-  row.querySelector("button").onclick=e=>{const on=!vbOn();window.bsSetViral(on);e.currentTarget.classList.toggle("on",on);e.currentTarget.setAttribute("aria-pressed",on);if(typeof toast==="function")toast(on?"Go viral is on":"Go viral is off")};
-  h.insertAdjacentElement("afterend",row);
+  row.querySelector("button").onclick=e=>{const on=!vbOn();window.bsSetViral(on);
+    document.querySelectorAll(".bsViralRow .bsSw").forEach(b=>{b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+    if(typeof toast==="function")toast(on?"Go viral is on":"Go viral is off")};
+  return row;
+}
+const placeRow=(h,row)=>{if(/^(H\d|HEADER)$/.test(h.tagName)||/title|header/i.test(h.className))h.insertAdjacentElement("afterend",row);else h.insertAdjacentElement("afterbegin",row)};
+const titles=()=>[...document.querySelectorAll("h1,h2,h3,h4,header,.sheetTitle,.modalTitle,[class*='title' i],[class*='header' i]")]
+  .filter(x=>!x.closest("button,a,#igCam,#bsLook,#bsModTabs")&&x.children.length<4&&(x.textContent||"").trim().length<40&&x.getBoundingClientRect().width>0);
+function vbInjectSetting(){
+  if(!igUid())return;
+  /* Settings page */
+  if(!document.getElementById("bsViralRow")){
+    const h=titles().find(x=>/settings/i.test(x.textContent))
+      ||[...document.querySelectorAll("#settings,#settingsView,[data-view-root='settings'],[id*='settings' i]:not(button),[class*='settingsPage' i],[class*='settingsView' i]")].find(x=>x.getBoundingClientRect().height>100);
+    if(h)placeRow(h,vbRow("bsViralRow"));
+  }
+  /* Edit profile screen (the screen's title, not the "Edit profile" button) */
+  if(!document.getElementById("bsViralRowEP")){
+    const h=titles().find(x=>/^\s*edit\s*profile\s*$/i.test(x.textContent))
+      ||[...document.querySelectorAll("#editProfile,#editProfileView,[id*='editProfile' i]:not(button),[class*='editProfile' i]:not(button)")].find(x=>x.getBoundingClientRect().height>100);
+    if(h)placeRow(h,vbRow("bsViralRowEP"));
+  }
 }
 let vsT=0;new MutationObserver(()=>{clearTimeout(vsT);vsT=setTimeout(vbInjectSetting,250)}).observe(document.documentElement,{subtree:true,childList:true});
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
@@ -1105,7 +1123,7 @@ function injectBtn(){
     const tabs=document.createElement("div");tabs.id="bsModTabs";tabs.setAttribute("role","tablist");
     tabs.innerHTML=`<button type="button" role="tab" data-tab="roles" class="on" aria-selected="true">${IC_PTR}<span>Role assigning</span></button><button type="button" role="tab" data-tab="look" aria-selected="false">${IC_HAM}<span>Customize</span></button>`;
     const panel=document.createElement("div");panel.id="bsModLook";panel.hidden=true;
-    keep.insertAdjacentElement("afterend",tabs);tabs.insertAdjacentElement("afterend",panel);
+    root.insertAdjacentElement("afterbegin",tabs);keep.insertAdjacentElement("afterend",panel);   /* tabs at the very top of the Mod tool */
     const pages=()=>[...root.children].filter(c=>c!==keep&&c!==tabs&&c!==panel);
     tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;
       const look=b.dataset.tab==="look";

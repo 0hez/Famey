@@ -323,14 +323,14 @@ body.igCamOpen{overflow:hidden}
 .bsRow input[type=text]{background:#1b2030;color:inherit;border:1px solid #ffffff1f;border-radius:8px;padding:8px 10px;font-size:14px;width:55%}
 
 /* Mod tool: two tab boxes side by side */
-#bsModTabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px}
+#bsModTabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:10px 0;position:sticky;top:0;z-index:30;background:var(--surface,var(--bg,#0b0d16))}
 #bsModTabs button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:12px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:600 15px/1.2 inherit;cursor:pointer;transition:background .15s,border-color .15s}
 #bsModTabs button svg{width:20px;height:20px;flex:0 0 auto}
 #bsModTabs button.on{border-color:var(--bsA1,#2f80ff);background:color-mix(in srgb,var(--bsA1,#2f80ff) 18%,transparent);color:#fff}
 #bsModTabs button:focus-visible{outline:2px solid var(--bsA1,#2f80ff);outline-offset:2px}
 
 /* Settings: Go viral switch */
-#bsViralRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
-#bsViralRow b{display:block;font-size:15px}
-#bsViralRow small{display:block;margin-top:3px;font-size:13px;line-height:1.35;opacity:.7}
-#bsViralRow .bsSw{flex:0 0 auto}
+.bsViralRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+.bsViralRow b{display:block;font-size:15px}
+.bsViralRow small{display:block;margin-top:3px;font-size:13px;line-height:1.35;opacity:.7}
+.bsViralRow .bsSw{flex:0 0 auto}
