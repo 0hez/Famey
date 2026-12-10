@@ -1,4 +1,4 @@
-/* CreatorHub update: Instagram-style verified check, camera-first posting, activity bubble + grouped activity.
+/* CreatorHub update: Instagram-style verified check (before the name), camera-first posting with filters/trim/slo-mo, activity bubble + grouped activity.
    Loads AFTER app.js and replaces a few of its functions. */
 (function(){
 "use strict";
@@ -12,43 +12,86 @@ window.verifiedBadge=function(u,size=""){
     :"";
 };
 window.userTag=function(u,size=""){
-  return `<span class="userTag">${customBadgesHTML(u)}${founderBadge(u)}${nameHTML(u)}${verifiedBadge(u,size)}</span>`;
+  return `<span class="userTag">${customBadgesHTML(u)}${verifiedBadge(u,size)}${founderBadge(u)}${nameHTML(u)}</span>`;
 };
 /* the story row builds its own markup, so re-draw it once so it uses the new badge */
 try{if(window.storyGroups&&typeof renderStoryStrip==="function")renderStoryStrip(window.storyGroups)}catch(e){}
 
-/* ---------- 2. Camera first, library square bottom-left ---------- */
-const CAM={stream:null,mode:"post",facing:"environment",rec:null,chunks:[],tick:0,t0:0,thumb:"",ov:null,starting:false};
+/* ---------- 2. Camera: filters, timer, grid, flash, swipe-to-open, review screen with trim + slo-mo ---------- */
+const FILTERS=[
+ {n:"Normal",b:1,c:1,s:1,sep:0,g:0},{n:"Clarendon",b:1.08,c:1.25,s:1.3,sep:0,g:0},{n:"Juno",b:1.05,c:1.1,s:1.45,sep:.08,g:0},
+ {n:"Lark",b:1.15,c:.95,s:1.1,sep:0,g:0},{n:"Valencia",b:1.08,c:1.05,s:1.1,sep:.25,g:0},{n:"Warm",b:1.05,c:1.05,s:1.2,sep:.3,g:0},
+ {n:"Fade",b:1.1,c:.85,s:.8,sep:0,g:0},{n:"Vivid",b:1.05,c:1.15,s:1.7,sep:0,g:0},{n:"Moon",b:1.1,c:1.1,s:1,sep:0,g:1},{n:"Noir",b:.95,c:1.5,s:1,sep:0,g:1}
+];
+const fCss=f=>(!f||f.n==="Normal")?"none":`brightness(${f.b}) contrast(${f.c}) saturate(${f.s}) sepia(${f.sep}) grayscale(${f.g})`;
+const CTX_FILTER=(()=>{try{const c=document.createElement("canvas");c.width=c.height=1;const x=c.getContext("2d");if(!("filter" in x))return false;x.filter="grayscale(1)";x.fillStyle="#f00";x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return d[0]===d[1]}catch(_){return false}})();
+function pixelFilter(d,f){
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i]*f.b,g=d[i+1]*f.b,b=d[i+2]*f.b;
+    r=(r-128)*f.c+128;g=(g-128)*f.c+128;b=(b-128)*f.c+128;
+    let l=.2126*r+.7152*g+.0722*b;r=l+(r-l)*f.s;g=l+(g-l)*f.s;b=l+(b-l)*f.s;
+    if(f.sep){const sr=.393*r+.769*g+.189*b,sg=.349*r+.686*g+.168*b,sb=.272*r+.534*g+.131*b;r+=(sr-r)*f.sep;g+=(sg-g)*f.sep;b+=(sb-b)*f.sep}
+    if(f.g){l=.2126*r+.7152*g+.0722*b;r+=(l-r)*f.g;g+=(l-g)*f.g;b+=(l-b)*f.g}
+    d[i]=r;d[i+1]=g;d[i+2]=b;
+  }
+}
+const CAM={stream:null,mode:"story",facing:"environment",rec:null,chunks:[],tick:0,t0:0,secs:0,thumb:"",ov:null,starting:false,filter:0,grid:false,timer:0,flash:false,torch:false,counting:0,lastTap:0};
 const ICON={
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   flip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-1.5-2h-7L7 7H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/><path d="M14.2 9.2v1.8h-1.8M9.8 16.8V15h1.8"/></svg>',
-  img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>'
+  img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+  timer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>'
 };
+const fmtT=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")};
+function filterChips(sel,cb){
+  return FILTERS.map((f,i)=>`<button type="button" data-i="${i}" class="${i===sel?"on":""}">${f.n}</button>`).join("");
+}
 function camBuild(){
   if(CAM.ov)return CAM.ov;
   const ov=document.createElement("div");ov.id="igCam";ov.className="igCam";ov.hidden=true;
   ov.innerHTML=`<video id="igCamVideo" playsinline muted autoplay></video>
+  <div class="igCamGrid" id="igCamGrid" hidden></div>
+  <div class="igCamCount" id="igCamCount" hidden></div>
   <div class="igCamTop"><button type="button" class="igCamBtn" id="igCamClose" aria-label="Close">${ICON.x}</button><span class="igCamTimer" id="igCamTimer" hidden>0:00</span><span style="width:42px"></span></div>
+  <div class="igCamSide">
+    <button type="button" class="igCamBtn" id="igCamFlash" aria-label="Flash" hidden>${ICON.bolt}</button>
+    <button type="button" class="igCamBtn" id="igCamTimerBtn" aria-label="Timer">${ICON.timer}<b id="igCamTimerLbl"></b></button>
+    <button type="button" class="igCamBtn" id="igCamGridBtn" aria-label="Grid">${ICON.grid}</button>
+  </div>
   <div class="igCamBottom">
+    <div class="igCamFilters" id="igCamFilters">${filterChips(CAM.filter)}</div>
     <div class="igCamRow">
       <button type="button" class="igCamLib" id="igCamLib" aria-label="Open photo library">${ICON.img}</button>
       <button type="button" class="igCamShutter" id="igCamShutter" aria-label="Tap for photo, hold for video"><span></span></button>
       <button type="button" class="igCamBtn igCamFlipBtn" id="igCamFlip" aria-label="Flip camera">${ICON.flip}</button>
     </div>
-    <div class="igCamHint">Tap for photo · hold for video</div>
+    <div class="igCamHint">Tap for photo · hold for video · swipe filters</div>
     <div class="igCamModes"><button type="button" data-m="post">POST</button><button type="button" data-m="story">STORY</button></div>
   </div>
   <input id="igCamFile" type="file" accept="image/*,video/*" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">`;
   document.body.appendChild(ov);CAM.ov=ov;
+  const flip=()=>{CAM.facing=CAM.facing==="user"?"environment":"user";camStart().catch(camFail)};
   $q("#igCamClose",ov).onclick=camClose;
-  $q("#igCamFlip",ov).onclick=()=>{CAM.facing=CAM.facing==="user"?"environment":"user";camStart().catch(camFail)};
+  $q("#igCamFlip",ov).onclick=flip;
   $q("#igCamLib",ov).onclick=()=>$q("#igCamFile",ov).click();
-  $q("#igCamFile",ov).onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)camDone(f)};
+  $q("#igCamFile",ov).onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)camDone(f,0)};
   ov.querySelectorAll(".igCamModes button").forEach(b=>b.onclick=()=>{CAM.mode=b.dataset.m;camModeUI()});
+  $q("#igCamFilters",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;CAM.filter=+b.dataset.i;camFilterUI()});
+  $q("#igCamGridBtn",ov).onclick=()=>{CAM.grid=!CAM.grid;$q("#igCamGrid",ov).hidden=!CAM.grid;$q("#igCamGridBtn",ov).classList.toggle("on",CAM.grid)};
+  $q("#igCamTimerBtn",ov).onclick=()=>{CAM.timer=CAM.timer===0?3:CAM.timer===3?10:0;$q("#igCamTimerLbl",ov).textContent=CAM.timer?CAM.timer+"s":"";$q("#igCamTimerBtn",ov).classList.toggle("on",!!CAM.timer)};
+  $q("#igCamFlash",ov).onclick=async()=>{
+    const tr=CAM.stream&&CAM.stream.getVideoTracks()[0];if(!tr)return;
+    try{await tr.applyConstraints({advanced:[{torch:!CAM.flash}]});CAM.flash=!CAM.flash;$q("#igCamFlash",ov).classList.toggle("on",CAM.flash)}catch(_){}
+  };
+  /* double-tap the picture to flip, like Instagram */
+  ov.addEventListener("click",e=>{if(e.target.id!=="igCamVideo"&&e.target!==ov&&e.target.id!=="igCamGrid")return;const n=Date.now();if(n-CAM.lastTap<320){CAM.lastTap=0;flip()}else CAM.lastTap=n});
   const sh=$q("#igCamShutter",ov);let holdT=0,isRec=false;
   sh.addEventListener("pointerdown",e=>{e.preventDefault();try{sh.setPointerCapture(e.pointerId)}catch(_){}isRec=false;clearTimeout(holdT);
-    holdT=setTimeout(()=>{isRec=camRecStart()},380)});
-  const up=e=>{clearTimeout(holdT);if(isRec){isRec=false;camRecStop()}else if(e.type==="pointerup")camPhoto()};
+    holdT=setTimeout(()=>{if(CAM.counting)return;isRec=camRecStart()},380)});
+  const up=e=>{clearTimeout(holdT);if(isRec){isRec=false;camRecStop()}else if(e.type==="pointerup")camShutterTap()};
   sh.addEventListener("pointerup",up);sh.addEventListener("pointercancel",up);
   sh.addEventListener("contextmenu",e=>e.preventDefault());
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!ov.hidden)camClose()});
@@ -56,6 +99,11 @@ function camBuild(){
   return ov;
 }
 function camModeUI(){CAM.ov.querySelectorAll(".igCamModes button").forEach(b=>b.classList.toggle("on",b.dataset.m===CAM.mode))}
+function camFilterUI(){
+  const ov=CAM.ov;ov.querySelectorAll("#igCamFilters button").forEach(b=>b.classList.toggle("on",+b.dataset.i===CAM.filter));
+  const v=$q("#igCamVideo",ov);if(v)v.style.setProperty("filter",fCss(FILTERS[CAM.filter]));
+  const on=$q("#igCamFilters button.on",ov);if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(_){}
+}
 function camSetThumb(url){CAM.thumb=url||"";const b=$q("#igCamLib",CAM.ov);if(!b)return;if(CAM.thumb){b.style.backgroundImage=`url("${CAM.thumb}")`;b.classList.add("hasThumb")}else{b.style.backgroundImage="";b.classList.remove("hasThumb")}}
 async function camMakeThumb(file){
   try{
@@ -67,25 +115,38 @@ async function camMakeThumb(file){
     x.drawImage(img,sx,sy,m,m,0,0,s,s);URL.revokeObjectURL(url);return c.toDataURL("image/jpeg",.7);
   }catch(_){return ""}
 }
+async function camGetStream(){
+  const portrait=innerHeight>=innerWidth,base={facingMode:{ideal:CAM.facing}};
+  const tries=[{...base,width:{ideal:portrait?1080:1920},height:{ideal:portrait?1920:1080}},base];
+  let lastErr;
+  for(const video of tries){
+    try{return await navigator.mediaDevices.getUserMedia({video,audio:true})}
+    catch(e){lastErr=e;try{return await navigator.mediaDevices.getUserMedia({video,audio:false})}catch(e2){lastErr=e2}}
+  }
+  throw lastErr;
+}
 async function camStart(){
   if(CAM.starting)return;CAM.starting=true;
   try{
     camStop();
     const v=$q("#igCamVideo",CAM.ov);
-    const video={facingMode:{ideal:CAM.facing},width:{ideal:1920},height:{ideal:1080}};
-    let s;
-    try{s=await navigator.mediaDevices.getUserMedia({video,audio:true})}
-    catch(e){s=await navigator.mediaDevices.getUserMedia({video,audio:false})}
+    const s=await camGetStream();
     CAM.stream=s;v.srcObject=s;v.classList.toggle("mirror",CAM.facing==="user");
+    v.style.setProperty("filter",fCss(FILTERS[CAM.filter]));
     try{await v.play()}catch(_){}
+    /* torch (flash) only exists on some phones; show the button only if the camera reports it */
+    CAM.flash=false;let torch=false;
+    try{const tr=s.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};torch=!!caps.torch}catch(_){}
+    const fb=$q("#igCamFlash",CAM.ov);fb.hidden=!torch;fb.classList.remove("on");
   }finally{CAM.starting=false}
 }
 function camStop(){
   try{if(CAM.rec&&CAM.rec.state!=="inactive"){CAM.rec.onstop=null;CAM.rec.stop()}}catch(_){}
   CAM.rec=null;clearInterval(CAM.tick);
+  if(CAM.counting){clearInterval(CAM.counting);CAM.counting=0}
   if(CAM.stream){CAM.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});CAM.stream=null}
   const v=CAM.ov&&$q("#igCamVideo",CAM.ov);if(v)v.srcObject=null;
-  if(CAM.ov){CAM.ov.classList.remove("recording");const t=$q("#igCamTimer",CAM.ov);if(t)t.hidden=true}
+  if(CAM.ov){CAM.ov.classList.remove("recording");const t=$q("#igCamTimer",CAM.ov);if(t)t.hidden=true;const c=$q("#igCamCount",CAM.ov);if(c)c.hidden=true}
 }
 function camClose(){camStop();if(CAM.ov)CAM.ov.hidden=true;document.body.classList.remove("igCamOpen")}
 function camFail(e){
@@ -93,17 +154,30 @@ function camFail(e){
   if(typeof toast==="function")toast("Camera unavailable — pick from your library instead");
   (CAM.mode==="story"?origStory:origPost)();
 }
-function camDone(file){
-  const mode=CAM.mode;camClose();
-  camMakeThumb(file).then(u=>{if(u&&CAM.ov)camSetThumb(u)});
+function camSend(file,mode){
   if(mode==="story"){origStory();copyStoryFile({target:{files:[file]}})}
   else{origPost();choosePostMedia({target:{files:[file]}})}
 }
+function camDone(file,secs){
+  const mode=CAM.mode;camClose();
+  camMakeThumb(file).then(u=>{if(u&&CAM.ov)camSetThumb(u)});
+  reviewOpen(file,mode,secs||0);
+}
+/* crop the live picture to exactly what is on screen (fixes square selfies) */
 function camPhoto(){
   const v=$q("#igCamVideo",CAM.ov);if(!v||!v.videoWidth)return;
-  const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;
-  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
-  c.toBlob(b=>{if(b)camDone(new File([b],"photo-"+Date.now()+".jpg",{type:"image/jpeg"}))},"image/jpeg",.92);
+  const vw=v.videoWidth,vh=v.videoHeight,tw=CAM.ov.clientWidth||innerWidth,th=CAM.ov.clientHeight||innerHeight;
+  const s=Math.max(tw/vw,th/vh),sw=tw/s,sh=th/s,sx=(vw-sw)/2,sy=(vh-sh)/2;
+  const k=Math.min(1,1920/Math.max(sw,sh)),c=document.createElement("canvas");c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+  c.getContext("2d").drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
+  c.toBlob(b=>{if(b)camDone(new File([b],"photo-"+Date.now()+".jpg",{type:"image/jpeg"}),0)},"image/jpeg",.92);
+}
+function camShutterTap(){
+  const ov=CAM.ov,cnt=$q("#igCamCount",ov);
+  if(CAM.counting){clearInterval(CAM.counting);CAM.counting=0;cnt.hidden=true;return}
+  if(!CAM.timer){camPhoto();return}
+  let k=CAM.timer;cnt.hidden=false;cnt.textContent=k;
+  CAM.counting=setInterval(()=>{k--;if(k<=0){clearInterval(CAM.counting);CAM.counting=0;cnt.hidden=true;camPhoto()}else cnt.textContent=k},1000);
 }
 function camMime(){
   if(typeof MediaRecorder==="undefined")return null;
@@ -118,8 +192,8 @@ function camRecStart(){
   rec.onstop=()=>{
     clearInterval(CAM.tick);
     const type=(rec.mimeType||mime||"video/mp4").split(";")[0]||"video/mp4";
-    const blob=new Blob(CAM.chunks,{type});CAM.rec=null;
-    if(blob.size>1000)camDone(new File([blob],"video-"+Date.now()+"."+(/mp4/.test(type)?"mp4":"webm"),{type}));
+    const blob=new Blob(CAM.chunks,{type});CAM.rec=null;const secs=(Date.now()-CAM.t0)/1000;
+    if(blob.size>1000)camDone(new File([blob],"video-"+Date.now()+"."+(/mp4/.test(type)?"mp4":"webm"),{type}),secs);
     else CAM.ov.classList.remove("recording");
   };
   rec.start(250);CAM.t0=Date.now();CAM.ov.classList.add("recording");
@@ -133,12 +207,152 @@ async function camOpen(mode){
   const canCam=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
   CAM.mode=mode;
   if(!canCam){(mode==="story"?origStory:origPost)();return}
-  const ov=camBuild();ov.hidden=false;document.body.classList.add("igCamOpen");camModeUI();
+  const ov=camBuild();ov.hidden=false;document.body.classList.add("igCamOpen");camModeUI();camFilterUI();
   try{await camStart()}catch(e){camFail(e)}
 }
 const origPost=window.openPost,origStory=window.openStoryComposer;
 window.openPost=()=>camOpen("post");
 window.openStoryComposer=()=>camOpen("story");
+
+/* swipe right on the main feed opens the camera (story), like Instagram */
+(function(){
+  let g=null;
+  document.addEventListener("touchstart",e=>{
+    g=null;
+    if(!e.touches||e.touches.length!==1||currentView!=="feed")return;
+    if(document.body.classList.contains("igCamOpen")||document.body.classList.contains("storyLocked"))return;
+    if(document.querySelector(".modal.show,#storyViewer.show,.sheet.show,.storyReplySheet"))return;
+    if(e.target.closest&&e.target.closest("input,textarea,select,.storyStrip,.stories,.horizontalScroll,.noSwipe,[contenteditable='true']"))return;
+    const t=e.touches[0];if(t.clientX<22)return;
+    g={x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY};
+  },{passive:true,capture:true});
+  document.addEventListener("touchmove",e=>{if(g&&e.touches&&e.touches[0]){g.lx=e.touches[0].clientX;g.ly=e.touches[0].clientY}},{passive:true,capture:true});
+  document.addEventListener("touchend",()=>{
+    if(!g)return;const d=g;g=null;const dx=d.lx-d.x,dy=d.ly-d.y;
+    if(dx>85&&dx>Math.abs(dy)*1.7)camOpen("story");
+  },{passive:true,capture:true});
+  document.addEventListener("touchcancel",()=>{g=null},{passive:true,capture:true});
+})();
+
+/* ---------- Review screen: filters, trim, slo-mo / fast, then continue to the normal composer ---------- */
+const REV={ov:null,file:null,url:"",mode:"story",isVideo:false,filter:0,speed:1,start:0,end:0,dur:0,busy:false};
+function revBuild(){
+  if(REV.ov)return REV.ov;
+  const ov=document.createElement("div");ov.id="igRev";ov.className="igRev";ov.hidden=true;
+  ov.innerHTML=`<div class="igRevStage" id="igRevStage"></div>
+  <div class="igRevTop"><button type="button" class="igCamBtn" id="igRevBack" aria-label="Back">${ICON.back}</button><button type="button" class="igRevNext" id="igRevNext">Next</button></div>
+  <div class="igRevBottom">
+    <div class="igRevTools" id="igRevTools" hidden>
+      <div class="igRevRow"><span>Start</span><input type="range" id="igRevStart" min="0" max="1000" step="1" value="0"><b id="igRevStartT">0:00</b></div>
+      <div class="igRevRow"><span>End</span><input type="range" id="igRevEnd" min="0" max="1000" step="1" value="1000"><b id="igRevEndT">0:00</b></div>
+      <div class="igRevSpeed" id="igRevSpeed"><button type="button" data-s="0.5">Slo-mo</button><button type="button" data-s="1" class="on">Normal</button><button type="button" data-s="2">Fast</button></div>
+    </div>
+    <div class="igCamFilters" id="igRevFilters"></div>
+  </div>
+  <div class="igRevBusy" id="igRevBusy" hidden><div><i></i><span id="igRevBusyT">Processing…</span></div></div>`;
+  document.body.appendChild(ov);REV.ov=ov;
+  $q("#igRevBack",ov).onclick=()=>{if(REV.busy)return;const m=REV.mode;revClose();camOpen(m)};
+  $q("#igRevFilters",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;REV.filter=+b.dataset.i;CAM.filter=REV.filter;revFilterUI()});
+  $q("#igRevSpeed",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b)return;REV.speed=+b.dataset.s;
+    ov.querySelectorAll("#igRevSpeed button").forEach(x=>x.classList.toggle("on",x===b));const m=$q("#igRevMedia",ov);if(m&&m.playbackRate!==undefined)m.playbackRate=REV.speed});
+  $q("#igRevStart",ov).oninput=e=>{const m=$q("#igRevMedia",ov);let v=e.target.value/1000*REV.dur;if(v>REV.end-.5)v=Math.max(0,REV.end-.5);REV.start=v;
+    e.target.value=Math.round(v/REV.dur*1000);$q("#igRevStartT",ov).textContent=fmtT(v);if(m)try{m.currentTime=v}catch(_){}};
+  $q("#igRevEnd",ov).oninput=e=>{let v=e.target.value/1000*REV.dur;if(v<REV.start+.5)v=Math.min(REV.dur,REV.start+.5);REV.end=v;
+    e.target.value=Math.round(v/REV.dur*1000);$q("#igRevEndT",ov).textContent=fmtT(v)};
+  $q("#igRevNext",ov).onclick=revNext;
+  return ov;
+}
+function revFilterUI(){
+  const ov=REV.ov;ov.querySelectorAll("#igRevFilters button").forEach(b=>b.classList.toggle("on",+b.dataset.i===REV.filter));
+  const m=$q("#igRevMedia",ov);if(m)m.style.setProperty("filter",fCss(FILTERS[REV.filter]));
+}
+function revBusy(on,t){const ov=REV.ov;if(!ov)return;$q("#igRevBusy",ov).hidden=!on;if(t)$q("#igRevBusyT",ov).textContent=t}
+function revClose(){
+  const ov=REV.ov;if(!ov)return;
+  const m=$q("#igRevMedia",ov);if(m&&m.pause)try{m.pause()}catch(_){}
+  $q("#igRevStage",ov).innerHTML="";ov.hidden=true;document.body.classList.remove("igCamOpen");
+  if(REV.url){try{URL.revokeObjectURL(REV.url)}catch(_){}REV.url=""}
+}
+function reviewOpen(file,mode,secs){
+  const ov=revBuild();
+  if(REV.url){try{URL.revokeObjectURL(REV.url)}catch(_){}}
+  REV.file=file;REV.mode=mode;REV.isVideo=/^video\//i.test(file.type||"")||/\.(mp4|mov|m4v|webm)$/i.test(file.name||"");
+  REV.filter=CAM.filter;REV.speed=1;REV.start=0;REV.end=0;REV.dur=0;REV.busy=false;REV.url=URL.createObjectURL(file);
+  $q("#igRevStage",ov).innerHTML=REV.isVideo?`<video id="igRevMedia" src="${REV.url}" playsinline muted loop autoplay></video>`:`<img id="igRevMedia" src="${REV.url}" alt="">`;
+  $q("#igRevFilters",ov).innerHTML=filterChips(REV.filter);
+  const tools=$q("#igRevTools",ov);tools.hidden=true;
+  ov.querySelectorAll("#igRevSpeed button").forEach(x=>x.classList.toggle("on",x.dataset.s==="1"));
+  $q("#igRevStart",ov).value=0;$q("#igRevEnd",ov).value=1000;$q("#igRevStartT",ov).textContent="0:00";
+  revBusy(false);ov.hidden=false;document.body.classList.add("igCamOpen");revFilterUI();
+  if(REV.isVideo){
+    const m=$q("#igRevMedia",ov);
+    const meta=()=>{
+      let d=m.duration;if(!isFinite(d)||!d)d=secs||0;
+      if(!d)return;REV.dur=d;REV.start=0;REV.end=d;tools.hidden=false;$q("#igRevEndT",ov).textContent=fmtT(d);
+    };
+    m.addEventListener("loadedmetadata",meta);
+    m.addEventListener("timeupdate",()=>{if(REV.end&&m.currentTime>=REV.end-.05){try{m.currentTime=REV.start}catch(_){}m.play().catch(()=>{})}});
+    m.addEventListener("play",()=>{m.playbackRate=REV.speed});
+  }
+}
+async function revExportPhoto(){
+  const f=FILTERS[REV.filter];
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=REV.url});
+  const k=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);const x=c.getContext("2d");
+  if(CTX_FILTER){x.filter=fCss(f);x.drawImage(img,0,0,c.width,c.height)}
+  else{x.drawImage(img,0,0,c.width,c.height);const id=x.getImageData(0,0,c.width,c.height);pixelFilter(id.data,f);x.putImageData(id,0,0)}
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));if(!blob)throw new Error("photo export failed");
+  return new File([blob],"photo-"+Date.now()+".jpg",{type:"image/jpeg"});
+}
+async function revExportVideo(){
+  const f=FILTERS[REV.filter],useF=REV.filter>0&&CTX_FILTER;
+  if(REV.filter>0&&!CTX_FILTER&&typeof toast==="function")toast("Filters can’t be added to video on this browser — photos only");
+  const v=document.createElement("video");v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.src=REV.url;
+  await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error("load"));setTimeout(()=>rej(new Error("load timeout")),15000)});
+  const dur=REV.dur||v.duration||0,start=REV.start,end=REV.end||dur;
+  const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),W=Math.max(2,Math.round(v.videoWidth*k/2)*2),H=Math.max(2,Math.round(v.videoHeight*k/2)*2);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const cx=cv.getContext("2d");
+  const out=cv.captureStream(30);let ac=null;
+  if(REV.speed===1){
+    try{
+      ac=new (window.AudioContext||window.webkitAudioContext)();const src=ac.createMediaElementSource(v),dest=ac.createMediaStreamDestination();
+      src.connect(dest);dest.stream.getAudioTracks().forEach(t=>out.addTrack(t));if(ac.state==="suspended")await ac.resume();
+    }catch(_){ac=null}
+  }else v.muted=true;
+  const mime=camMime();if(mime===null)throw new Error("no recorder");
+  const rec=new MediaRecorder(out,mime?{mimeType:mime}:undefined),chunks=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const done=new Promise(res=>{rec.onstop=res});
+  v.currentTime=start;await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)});
+  v.playbackRate=REV.speed;rec.start(250);await v.play();
+  const t0=Date.now(),maxMs=((end-start)/REV.speed)*1000+10000;
+  await new Promise(resolve=>{
+    const step=()=>{
+      cx.filter=useF?fCss(f):"none";cx.drawImage(v,0,0,W,H);
+      const p=(v.currentTime-start)/Math.max(.1,end-start);revBusy(true,"Processing "+Math.min(99,Math.max(0,Math.round(p*100)))+"%");
+      if(v.ended||v.currentTime>=end-.03||Date.now()-t0>maxMs){resolve();return}
+      requestAnimationFrame(step);
+    };step();
+  });
+  v.pause();rec.stop();await done;if(ac)try{ac.close()}catch(_){}
+  const type=(rec.mimeType||mime||"video/mp4").split(";")[0],blob=new Blob(chunks,{type});
+  if(blob.size<1000)throw new Error("empty export");
+  return new File([blob],"edit-"+Date.now()+"."+(/mp4/.test(type)?"mp4":"webm"),{type});
+}
+async function revNext(){
+  if(REV.busy)return;REV.busy=true;
+  let out=REV.file;
+  try{
+    if(!REV.isVideo){
+      if(REV.filter>0){revBusy(true,"Applying filter…");out=await revExportPhoto()}
+    }else{
+      const trimmed=REV.dur&&(REV.start>.05||REV.end<REV.dur-.05);
+      if(REV.filter>0||trimmed||REV.speed!==1){revBusy(true,"Processing 0%");out=await revExportVideo()}
+    }
+  }catch(e){console.warn("Edit failed, using original",e);out=REV.file;if(typeof toast==="function")toast("Couldn’t apply edits — using the original")}
+  revBusy(false);REV.busy=false;const mode=REV.mode;revClose();camSend(out,mode);
+}
 
 /* ---------- 3. Activity: bubble over the heart + grouped rows (likes, follows, comments) ---------- */
 const BUB={counts:{like:0,comment:0,follow:0},el:null,timer:0};
