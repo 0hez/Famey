@@ -58,6 +58,7 @@ ICON.boom='<svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-wid
 ICON.layout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M11 3v18M11 12h10"/></svg>';
 ICON.fx='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.200" r="3"/><circle cx="18.500" cy="9.800" r="3"/><circle cx="16" cy="17.500" r="3"/><circle cx="8" cy="17.500" r="3"/><circle cx="5.500" cy="9.800" r="3"/></svg>';
 ICON.chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>';
+const FX_COL=["linear-gradient(135deg,#ffd36e,#ff7aa8 50%,#7a6cff)","linear-gradient(135deg,#ffb36b,#e2554f)","linear-gradient(135deg,#7de2ff,#3a6bff)","linear-gradient(135deg,#b8ffcf,#2fbf8a)","linear-gradient(135deg,#ffe9a8,#c98b4a)","linear-gradient(135deg,#f0f0f0,#6d6d6d)","linear-gradient(135deg,#ffc2e2,#b35cff)","linear-gradient(135deg,#ffefc2,#ff9a3c)","linear-gradient(135deg,#c2d6ff,#6a5cff)"];
 const FX_SAMPLE="linear-gradient(135deg,#f6b26b,#c0508b 55%,#3a2e7a)";
 function camBuild(){
   if(CAM.ov)return CAM.ov;
@@ -89,7 +90,7 @@ function camBuild(){
     </div>
     <div class="igCamFxName" id="igCamFxName"></div>
     <div class="igCamCapture">
-      <div class="igCamFx" id="igCamFilters">${FILTERS.map((f,i)=>`<button type="button" data-i="${i}" class="${i===CAM.filter?"on":""}" aria-label="${f.n}"><i style="filter:${fCss(f)}"></i></button>`).join("")}</div>
+      <div class="igCamFx" id="igCamFilters">${FILTERS.map((f,i)=>`<button type="button" data-i="${i}" class="${i===CAM.filter?"on":""}" aria-label="${f.n}"><i style="background:${FX_COL[i%FX_COL.length]};filter:${fCss(f)}"></i></button>`).join("")}</div>
       <button type="button" class="igCamShutter" id="igCamShutter" aria-label="Tap for photo, hold for video"><span></span></button>
     </div>
   </div>
@@ -219,12 +220,6 @@ function camLoop(){
       x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(b,0,0,W,H);x.fillStyle="rgba(0,0,0,.28)";x.fillRect(0,0,W,H);
       const s=Math.min(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);
     }
-    /* live preview inside the filter circles (refreshed twice a second) */
-    const now=performance.now();
-    if(now-CAM.fxT>500&&!CAM.rec){CAM.fxT=now;const fx=$q("#igCamFilters",ov);
-      if(fx&&!fx.classList.contains("hide")){const t=CAM.fxC||(CAM.fxC=document.createElement("canvas"));t.width=t.height=72;
-        const m=Math.min(vw,vh);t.getContext("2d").drawImage(v,(vw-m)/2,(vh-m)/2,m,m,0,0,72,72);
-        try{const u="url("+t.toDataURL("image/jpeg",.6)+")";fx.style.setProperty("--fxprev",u)}catch(_){}}}
     const z=CAM.zEl||(CAM.zEl=$q("#igCamZoom",ov));
     if(z){const show=!!CAM.rec&&CAM.zoom>1.02;if(z.hidden===show)z.hidden=!show;if(show)z.textContent=CAM.zoom.toFixed(1)+"x"}
   }
@@ -466,6 +461,8 @@ function revClose(){
 }
 /* webm files from MediaRecorder often report an infinite length - this finds the real one */
 function revDuration(m,fallback){
+  /* we already know how long a camera recording is, so don't seek to the end to measure it (that caused the pause) */
+  if(fallback>0&&!(isFinite(m.duration)&&m.duration>0))return Promise.resolve(fallback);
   return new Promise(res=>{
     const ok=()=>isFinite(m.duration)&&m.duration>0;
     const go=()=>{
@@ -497,6 +494,7 @@ function reviewOpen(file,mode,secs){
   if(REV.isVideo){
     const m=$q("#igRevMedia",ov);
     m.addEventListener("play",()=>{m.playbackRate=REV.speed});
+    m.muted=true;m.play().catch(()=>{});m.addEventListener("loadeddata",()=>{if(m.paused&&!REV.drag)m.play().catch(()=>{})},{once:true});
     revDuration(m,secs).then(d=>{
       if(!d||REV.ov.hidden)return;
       REV.dur=d;REV.start=0;REV.end=d;
@@ -765,9 +763,10 @@ function igGroup(rest){
 }
 /* ---------- Activity (clean list): tabs, one row style, unread dot, post thumbnail on the right ---------- */
 const ACT={items:[],tab:"all"};
-const acName=u=>`<b class="acName">${nameHTML(u)}${verifiedBadge(u)}</b>`;
+const acName=u=>u&&u.__bot?`<b class="acName">${esc(u.name)}</b>`:`<b class="acName">${nameHTML(u)}${verifiedBadge(u)}</b>`;
+const acAvatar=n=>n.bot?`<img class="notifAvatar" src="${vbAvatar(n.from)}" alt="">`:avatarHTML(n.fromUser||n.from,"notifAvatar");
 function igWho(items){
-  const t=x=>acName(x.fromUser||x.from);
+  const t=x=>acName(x.bot?{__bot:1,name:x.from}:(x.fromUser||x.from));
   if(items.length===1)return t(items[0]);
   if(items.length===2)return `${t(items[0])} and ${t(items[1])}`;
   const o=items.length-2;return `${t(items[0])}, ${t(items[1])} and ${o} other${o>1?"s":""}`;
@@ -779,12 +778,12 @@ function acThumb(f){
 }
 function igRow(g){
   const f=g.items[0],read=g.items.every(n=>n.read);
-  const text=g.items.length>1?(g.kind==="like"?"liked your post.":"started following you."):notifText(f);
-  const go=f.postId?`openPostDetail('${esc(f.postId)}')`:`viewUser('${esc(f.from)}')`;
+  const text=g.items.length>1?(g.kind==="like"?"liked your post.":"started following you."):f.bot?(f.type==="like"?"liked your post.":f.type==="follow"?"started following you.":`commented: ${esc(f.text)}`):notifText(f);
+  const go=f.postId?`openPostDetail('${esc(f.postId)}')`:f.bot?"void 0":`viewUser('${esc(f.from)}')`;
   const av=g.items.length>1
-    ?`<span class="acAv two">${avatarHTML(g.items[1].fromUser||g.items[1].from,"notifAvatar")}${avatarHTML(f.fromUser||f.from,"notifAvatar")}</span>`
-    :`<span class="acAv">${avatarHTML(f.fromUser||f.from,"notifAvatar")}</span>`;
-  const right=f.postId?acThumb(f):`<span class="acBtn">View</span>`;
+    ?`<span class="acAv two">${acAvatar(g.items[1])}${acAvatar(f)}</span>`
+    :`<span class="acAv">${acAvatar(f)}</span>`;
+  const right=f.postId?acThumb(f):f.bot?`<span class="acBtn">Follow back</span>`:`<span class="acBtn">View</span>`;
   return `<button class="acRow ${read?"":"unread"}" onclick="${go}">${av}<span class="acText">${igWho(g.items)} <span class="acWhat">${text}</span> <time>${timeAgo(f.createdAt)}</time></span>${right}</button>`;
 }
 const AC_TABS=[["all","All"],["like","Likes"],["comment","Comments"],["follow","Follows"]];
@@ -808,9 +807,10 @@ window.loadNotifications=async function(poll=false){
   try{
     const d=await api("notifications",poll&&notificationVersion!==null?{since:notificationVersion}:{});
     notificationFails=0;setBadges(d.unread,d.dmUnread);handleDmBanners(d.dmLatest);
-    if(d.unchanged)return;
+    if(d.unchanged){if(VB.dirty)vbPaint();return}
     notificationVersion=d.v??null;
-    const items=(d.notifications||[]).filter(n=>["follow","follow_request","follow_accepted","comment","like"].includes(n.type)).filter(igAlive);
+    VB.real=(d.notifications||[]).filter(n=>["follow","follow_request","follow_accepted","comment","like"].includes(n.type)).filter(igAlive);
+    const items=vbMerge(VB.real);
     const incoming=items.filter(n=>!notificationSeenIds.has(n.id));
     const key=items.map(n=>`${n.id}:${n.read?1:0}`).join("|");
     if(poll&&list.dataset.renderKey===key){items.forEach(n=>notificationSeenIds.add(n.id));notificationPrimed=true;bubSync(items);return}
@@ -841,60 +841,133 @@ window.loadNotifications=async function(poll=false){
     e.preventDefault();e.stopPropagation();busy=true;try{ring.click()}finally{busy=false}
   },true);
 })();
+
+/* ---------- Go viral: bot fans that like, comment and follow like you're famous (switch in Settings) ---------- */
+const VB={real:[],dirty:false,t:0};
+const FIRST=["jay","mia","kai","zoe","leo","ava","nico","luna","eli","nova","max","ivy","theo","aria","milo","jade","ezra","skye","rio","nina","omar","lila","finn","maya","dante","cleo","axel","rosa","jace","noor","kian","elle","remy","tia","zane","ines","beau","sana","cruz","yara","drew","amara","sol","kira","otis","lexi","reid","dina","marco","isla"];
+const LAST=["rivera","kim","brooks","silva","nguyen","carter","patel","diaz","moore","lopez","reyes","khan","bennett","price","ortiz","hayes","cole","ward","flores","james","ali","grant","perez","lane","stone"];
+const WORDS=["vibes","daily","official","world","szn","fits","clips","x","hq","era","mode","wave","nation","club","tv","jpg"];
+const EMO=["🌴","🎧","🏀","🌙","🔥","🌸","⚡","🎮","🍓","🌊","🦋","💎","🎨","📸","🛹","🌵","🪐","🍒","🧃","🎸"];
+const CMT=["🔥🔥🔥","this is crazy 😭","LEGEND","you never miss","obsessed with this","W post","how are you this good","the vibes are unmatched ✨","need more of this","goated 🐐","literally iconic","ok this went hard","who else is here early","you dropped this 👑","i can't stop watching","🙌🙌","be so fr this is fire","main character energy","saving this rn","no way 😮","❤️❤️❤️","the edit 😮‍💨","say less","bro snapped","we stan"];
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+function vbName(r){const f=pick(r,FIRST),l=pick(r,LAST),w=pick(r,WORDS),n=Math.floor(r()*99);
+  return pick(r,[`${f}.${l}`,`${f}_${w}`,`${f}${l}${n}`,`its${f}`,`${f}.${w}${n}`,`${f}x${l}`,`${l}.${f}`,`the${f}${w}`])}
+const AVC={};
+function vbAvatar(name){if(AVC[name])return AVC[name];let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))|0;const r=rng(h),a=Math.floor(r()*360),b=(a+40+Math.floor(r()*120))%360;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},80%,62%)"/><stop offset="1" stop-color="hsl(${b},70%,42%)"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><text x="32" y="42" font-size="28" text-anchor="middle">${pick(r,EMO)}</text></svg>`;
+  return AVC[name]="data:image/svg+xml,"+encodeURIComponent(svg)}
+const vbKey=()=>"bsViral:"+igUid();
+function vbState(){try{return JSON.parse(localStorage.getItem(vbKey())||"null")}catch(_){return null}}
+function vbSave(st){try{localStorage.setItem(vbKey(),JSON.stringify(st))}catch(_){}}
+const vbOn=()=>{const st=vbState();return !!(st&&st.on)};
+/* famous-account growth: fast at first, then keeps climbing */
+const vbFollowers=min=>Math.floor(42*Math.pow(Math.max(0,min),.86));
+function vbMyPosts(){try{if(typeof postIndex==="undefined")return[];const me=igUid();
+  return [...postIndex.values()].filter(p=>{const a=p&&(p.username||p.author||p.user||p.owner||p.userId||(p.authorUser&&p.authorUser.username));return a&&String(typeof a==="object"?(a.username||a.id):a).toLowerCase()===me}).map(p=>String(p.id||p._id||p.postId)).filter(Boolean)}catch(_){return[]}}
+function vbTick(){
+  const st=vbState();if(!st||!st.on||!igUid())return;
+  const now=Date.now(),r=rng(now&0x7fffffff),mins=(now-st.start)/60000,lastMins=(st.last-st.start)/60000;
+  const newF=Math.max(0,vbFollowers(mins)-vbFollowers(lastMins));st.fol=vbFollowers(mins);
+  const posts=vbMyPosts(),ev=[];
+  const emit=(type,at,extra)=>ev.push({id:"bot-"+at+"-"+Math.floor(r()*1e9),bot:true,type,from:vbName(r),createdAt:new Date(at).toISOString(),read:false,...extra});
+  const span=Math.max(1,now-st.last),gap=span>120000;   /* coming back after a while: spread a burst over the time you were away */
+  const nF=Math.min(newF,gap?14:3);for(let i=0;i<nF;i++)emit("follow",now-Math.floor(r()*span));
+  if(posts.length){const nL=Math.min(gap?18:3,Math.round(newF*1.6*r()));for(let i=0;i<nL;i++)emit("like",now-Math.floor(r()*span),{postId:pick(r,posts)});
+    const nC=Math.min(gap?6:1,r()<.35||gap?Math.ceil(nL/5):0);for(let i=0;i<nC;i++)emit("comment",now-Math.floor(r()*span),{postId:pick(r,posts),text:pick(r,CMT)})}
+  st.last=now;st.ev=[...ev,...(st.ev||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,150);vbSave(st);
+  if(ev.length){VB.dirty=true;vbPaint()}
+  vbCount();
+}
+function vbMerge(real){const st=vbState();if(!st||!(st.ev||[]).length)return real;
+  return [...real,...(st.ev||[]).filter(igAlive)].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))}
+function vbPaint(){VB.dirty=false;const items=vbMerge(VB.real);
+  const list=document.getElementById("notificationList");
+  if(list&&typeof currentView!=="undefined"&&currentView==="notifications"){list.innerHTML=igRender(items);list.dataset.renderKey=""}
+  bubSync(items)}
+/* your follower count on your own profile = real followers + fans */
+const fmtN=n=>n>=1e6?(n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,"")+"M":n>=1e4?(n/1e3).toFixed(n<1e5?1:0).replace(/\.0$/,"")+"K":n.toLocaleString();
+const parseN=t=>{const m=/^([\d.,]+)\s*([KkMm]?)$/.exec(String(t).trim());if(!m)return null;let v=parseFloat(m[1].replace(/,/g,""));if(/k/i.test(m[2]))v*=1e3;if(/m/i.test(m[2]))v*=1e6;return Math.round(v)};
+function vbCount(){
+  const st=vbState(),on=!!(st&&st.on);
+  if(typeof currentView==="undefined"||!/profile/i.test(String(currentView)))return;
+  const page=document.querySelector("[data-view-root='profile'],#profileView,.profileView,main")||document.body;
+  if(!/edit profile/i.test(page.textContent||""))return;   /* only your own profile */
+  [...page.querySelectorAll("*")].filter(e=>!e.children.length&&/^followers$/i.test(e.textContent.trim())).forEach(lab=>{
+    const box=lab.parentElement;const num=[...box.querySelectorAll("*")].find(e=>e!==lab&&!e.children.length&&parseN(e.textContent)!==null);if(!num)return;
+    const shown=num.textContent.trim();
+    if(num.dataset.bsShown!==shown){num.dataset.bsReal=String(parseN(shown))}   /* the app re-drew it: that's the real number */
+    const real=+num.dataset.bsReal||0,want=fmtN(real+((st&&st.fol)||0));
+    if(shown!==want){num.textContent=want}num.dataset.bsShown=want;
+  });
+}
+window.bsSetViral=on=>{let st=vbState()||{start:Date.now(),last:Date.now(),fol:0,ev:[]};
+  /* turning it back on carries on from the frozen number (no burst for the time it was off) */
+  if(on&&!st.on){st.start=Date.now()-((st.fol?Math.pow(st.fol/42,1/.86):0)*60000);st.last=Date.now()}
+  if(!on&&st.on){const mins=(Date.now()-st.start)/60000;st.fol=Math.max(st.fol||0,vbFollowers(mins))}
+  st.on=!!on;vbSave(st);VB.dirty=true;vbPaint();vbCount();if(on)vbTick()};
+setInterval(vbTick,4000);
+let vcT=0;new MutationObserver(()=>{clearTimeout(vcT);vcT=setTimeout(vbCount,200)}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+/* the switch, in everyone's Settings */
+function vbInjectSetting(){
+  const h=[...document.querySelectorAll("h1,h2,h3,.sheetTitle,.modalTitle,[class*='title' i]")].find(x=>x.children.length<3&&/^\s*settings\s*$/i.test(x.textContent)&&x.getBoundingClientRect().width>0);
+  if(!h||document.getElementById("bsViralRow")||!igUid())return;
+  const row=document.createElement("div");row.id="bsViralRow";
+  row.innerHTML=`<div><b>Go viral</b><small>Bot fans like, comment and follow you like you're famous. Turn it off to freeze everything where it is; turn it on to keep growing.</small></div><button type="button" class="bsSw ${vbOn()?"on":""}" aria-pressed="${vbOn()}" aria-label="Go viral"></button>`;
+  row.querySelector("button").onclick=e=>{const on=!vbOn();window.bsSetViral(on);e.currentTarget.classList.toggle("on",on);e.currentTarget.setAttribute("aria-pressed",on);if(typeof toast==="function")toast(on?"Go viral is on":"Go viral is off")};
+  h.insertAdjacentElement("afterend",row);
+}
+let vsT=0;new MutationObserver(()=>{clearTimeout(vsT);vsT=setTimeout(vbInjectSetting,250)}).observe(document.documentElement,{subtree:true,childList:true});
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
 })();
 
 /* ===================== Blue Starr: story bar sync, brand, Site look (mod tool) ===================== */
 (function(){
 "use strict";
-/* ---------- Story bar follows the video's real playback position (no drift, no jumps) ---------- */
-const SB={v:null,src:"",idx:-1,raf:0,endT:0};
+/* ---------- Story bar: our own bar drawn over the app's one.
+   Video stories: follows the video itself (stays at 0 while it loads, stops when it buffers, ends when the video ends).
+   Photo stories: copies the app's timer. ---------- */
+const SB={raf:0,key:"",idx:0,el:null,endT:0,tracks:null};
 function sbTracks(root){
-  const cands=root.querySelectorAll('[class*="progress" i],[class*="bar" i],[class*="seg" i],[class*="track" i]');
-  for(const c of cands){
-    const kids=[...c.children];if(!kids.length)continue;
-    if(kids.every(k=>{const r=k.getBoundingClientRect();return k.children.length===1&&r.height>0&&r.height<=8&&r.width>0}))return kids;
-  }
-  return null;
+  const rr=root.getBoundingClientRect(),lim=rr.top+Math.min(140,rr.height*.2),groups=new Map();
+  root.querySelectorAll("*").forEach(e=>{if(e.closest("#bsBar"))return;const r=e.getBoundingClientRect();
+    if(r.height>0&&r.height<=6&&r.width>10&&r.top<lim){const p=e.parentElement;(groups.get(p)||groups.set(p,[]).get(p)).push(e)}});
+  let best=null,bw=0;groups.forEach(v=>{const w=v.reduce((t,e)=>t+e.getBoundingClientRect().width,0);if(v.length>(best?best.length:0)||(best&&v.length===best.length&&w>bw)){best=v;bw=w}});
+  return best&&best.length?best.sort((x,y)=>x.getBoundingClientRect().left-y.getBoundingClientRect().left):null;
 }
-function sbVideo(root){return [...root.querySelectorAll("video")].find(v=>{const r=v.getBoundingClientRect();return r.width>40&&r.height>40&&getComputedStyle(v).visibility!=="hidden"})||null}
-function sbSet(fill,p){
-  const st=fill.style;st.setProperty("transition","none","important");st.setProperty("animation","none","important");
-  st.setProperty("transform","none","important");st.setProperty("width",(p*100).toFixed(3)+"%","important");
+function sbRatio(t){
+  const tw=t.getBoundingClientRect().width||1;let w=0;
+  t.querySelectorAll("*").forEach(c=>{w=Math.max(w,c.getBoundingClientRect().width)});
+  for(const ps of["::before","::after"]){const cs=getComputedStyle(t,ps);if(cs.content&&cs.content!=="none"){const pw=parseFloat(cs.width);if(pw>0){let sc=1;const m=/matrix\(([^,]+)/.exec(cs.transform||"");if(m)sc=parseFloat(m[1]);w=Math.max(w,pw*sc)}}}
+  return Math.max(0,Math.min(1,w/tw));
 }
-/* one consistent layout: picture/video fills the whole screen, bars + name sit on top of it, bars evenly spaced */
-function sbLayout(root,tr){
-  if(tr){const bars=tr[0].parentElement;bars.classList.add("bsBars");tr.forEach(k=>{k.classList.add("bsTrack");k.firstElementChild.classList.add("bsFill")});
-    const top=bars.parentElement;if(top&&top!==root&&!top.classList.contains("bsStoryTop")&&top.getBoundingClientRect().height<innerHeight*.3)top.classList.add("bsStoryTop")}
-  const vw=innerWidth*innerHeight;let best=null,ba=0;
-  root.querySelectorAll("video,img").forEach(m=>{const r=m.getBoundingClientRect(),ar=r.width*r.height;if(ar>vw*.3&&ar>ba&&!m.closest(".bsStoryTop")){best=m;ba=ar}});
-  root.querySelectorAll(".bsStoryMedia").forEach(m=>{if(m!==best)m.classList.remove("bsStoryMedia")});
-  if(best){best.classList.add("bsStoryMedia");const st=best.parentElement;
-    if(st&&st!==root&&!st.contains(root.querySelector(".bsStoryTop"))&&!st.classList.contains("bsStoryStage")){root.querySelectorAll(".bsStoryStage").forEach(x=>x.classList.remove("bsStoryStage"));st.classList.add("bsStoryStage")}}
+function sbMedia(root){let best=null,ba=0;const vw=innerWidth*innerHeight;
+  root.querySelectorAll("video,img").forEach(m=>{if(m.closest("#bsBar"))return;const r=m.getBoundingClientRect(),ar=r.width*r.height;if(ar>vw*.3&&ar>ba){best=m;ba=ar}});return best}
+function sbBar(root,n,top){
+  let el=SB.el;
+  if(!el||!root.contains(el)){el=SB.el=document.createElement("div");el.id="bsBar";root.appendChild(el)}
+  if(el.children.length!==n)el.innerHTML=Array.from({length:n},()=>"<i><b></b></i>").join("");
+  el.style.top=top+"px";return [...el.children].map(c=>c.firstElementChild);
 }
 function sbLoop(){
   SB.raf=0;const root=document.getElementById("storyViewer");
-  if(!root||!root.classList.contains("show")){SB.v=null;SB.src="";SB.idx=-1;return}
-  const v=sbVideo(root),tr=sbTracks(root);
-  sbLayout(root,tr);
-  if(v){v.loop=false;v.removeAttribute("loop")}   /* a looping video made the bar jump back to the start */
-  if(v&&tr){
-    const src=v.currentSrc||v.src||"";
-    if(v!==SB.v||src!==SB.src){
-      SB.v=v;SB.src=src;
-      /* the active segment = first one that isn't already full when this video appears */
-      SB.idx=tr.findIndex(k=>{const f=k.firstElementChild;return f.getBoundingClientRect().width<k.getBoundingClientRect().width*.98});
-      if(SB.idx<0)SB.idx=tr.length-1;
-      v.addEventListener("ended",()=>{clearTimeout(SB.endT);SB.endT=setTimeout(()=>{
-        /* if the story didn't move on by itself, move it on */
-        if(SB.v===v&&(v.currentSrc||v.src)===SB.src){const n=root.querySelector('[class*="next" i],[aria-label*="next" i]');if(n)n.click()}},450)},{once:true});
+  if(!root||!root.classList.contains("show")){if(SB.el){SB.el.remove();SB.el=null}SB.key="";if(SB.tracks)SB.tracks=null;return}
+  const tr=sbTracks(root);
+  if(tr){
+    const p=tr[0].parentElement;p.classList.add("bsHideBars");
+    const m=sbMedia(root),v=m&&m.tagName==="VIDEO"?m:null;if(v){v.loop=false;v.removeAttribute("loop")}
+    const key=m?(m.currentSrc||m.src||""):"";
+    if(key!==SB.key){SB.key=key;
+      let full=0;tr.forEach(t=>{if(sbRatio(t)>=.9)full++});SB.idx=Math.min(full,tr.length-1);
+      if(v)v.addEventListener("ended",()=>{clearTimeout(SB.endT);SB.endT=setTimeout(()=>{
+        if(SB.key!==key)return;const el=document.elementFromPoint(innerWidth*.88,innerHeight*.5);if(el)el.click()},350)},{once:true});
     }
-    const d=v.duration;
-    if(isFinite(d)&&d>0&&tr[SB.idx]){
-      sbSet(tr[SB.idx].firstElementChild,Math.min(1,v.currentTime/d));
-      tr.forEach((k,i)=>{if(i<SB.idx)sbSet(k.firstElementChild,1);else if(i>SB.idx)sbSet(k.firstElementChild,0)});
-    }
-  }else if(SB.v){SB.v=null;SB.src="";SB.idx=-1}
+    let r;
+    if(v){const d=v.duration;r=isFinite(d)&&d>0?(v.readyState>=2?v.currentTime/d:0):sbRatio(tr[SB.idx]||tr[0])}
+    else r=sbRatio(tr[SB.idx]||tr[0]);
+    const fills=sbBar(root,tr.length,tr[0].getBoundingClientRect().top-root.getBoundingClientRect().top);
+    fills.forEach((f,i)=>{f.style.transform="scaleX("+(i<SB.idx?1:i>SB.idx?0:Math.min(1,r))+")"});
+  }
   SB.raf=requestAnimationFrame(sbLoop);
 }
 new MutationObserver(()=>{const r=document.getElementById("storyViewer");if(r&&r.classList.contains("show")&&!SB.raf)SB.raf=requestAnimationFrame(sbLoop)})
@@ -1002,7 +1075,7 @@ function openLook(host){
     else if(b.dataset.seg){set(b.dataset.seg,b.dataset.v);b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}
     else if(b.dataset.preset){LOOK={...PRESETS[b.dataset.preset],brand:LOOK.brand};lookApply();lookSave();reopen()}
     else if(b.dataset.act==="reset"){LOOK={...PRESETS["Blue Starr"]};lookApply();lookSave();reopen()}
-    else if(b.dataset.act==="close"){if(host){const t=document.querySelector(".bsTab.on");const first=t&&t.parentElement.querySelector("button:not(.bsTab)");if(first)first.click()}else ov.remove()}
+    else if(b.dataset.act==="close"){if(host){const r=document.querySelector('#bsModTabs button[data-tab="roles"]');if(r)r.click()}else ov.remove()}
   });
 }
 window.openSiteLook=openLook;
@@ -1016,44 +1089,31 @@ function canCustomize(){try{
   return LOOK_USERS.includes(name)||roles.some(r=>LOOK_ROLES.test(r.trim()))||u.isAdmin===true||u.isMod===true||u.isStaff===true||u.isDeveloper===true;
 }catch(_){return false}}
 const MOD_RE=/\b(mod(erator)?\s*tools?|mod\s*panel|admin\s*(panel|tools?)|staff\s*tools?)\b/i;
-function modRoots(){
+const IC_PTR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l5 12 1.8-5.2L21 14z"/><path d="M7.2 2.2l.8 2.9M2.2 7.2l2.9.8M12 3.5l-1.5 2.5M3.5 12l2.5-1.5"/></svg>';
+const IC_HAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12l-8.4 8.4a2 2 0 0 1-2.8-2.8L12.2 9"/><path d="M17.6 15L22 10.6M20.9 11.7l-1.3-1.3a2 2 0 0 1-.6-1.4V7.9l-2.3-2.3A6 6 0 0 0 12.5 4H9l.9.8a6.2 6.2 0 0 1 2.1 4.6V11l2 2h1.2a2 2 0 0 1 1.4.6l1.3 1.3"/></svg>';
+function modHeads(){
   return [...document.querySelectorAll("h1,h2,h3,h4,.sheetTitle,.modalTitle,[class*='title' i]")]
-    .filter(h=>h.children.length<3&&MOD_RE.test(h.textContent)&&h.getBoundingClientRect().width>0)
-    .map(h=>h.closest(".modal,.sheet,[role='dialog'],[class*='mod' i]:not(.modal):not([class*='modal' i])")||h.parentElement);
-}
-function tabBarIn(root){
-  /* the row of tab buttons: a parent holding 2+ short buttons, one of them about roles/assign/users/reports */
-  const btns=[...root.querySelectorAll("button,[role='tab']")].filter(b=>!b.closest("#bsModLook")&&b.textContent.trim().length<24&&b.getBoundingClientRect().width>0);
-  for(const b of btns){const p=b.parentElement;
-    const sibs=[...p.children].filter(c=>c.matches("button,[role='tab']"));
-    if(sibs.length>=2&&sibs.some(x=>/role|assign|user|report|ban|verify|badge/i.test(x.textContent)))return p}
-  return null;
+    .filter(h=>h.children.length<3&&MOD_RE.test(h.textContent)&&!h.closest("#bsModTabs,#bsLook")&&h.getBoundingClientRect().width>0);
 }
 function injectBtn(){
-  if(!canCustomize()){document.querySelectorAll(".bsTab,.bsModBtn,#bsModLook").forEach(e=>e.remove());return}
-  modRoots().forEach(root=>{
-    if(!root||root.querySelector(".bsTab,.bsModBtn"))return;
-    const bar=tabBarIn(root);
-    if(bar){
-      const tabs=[...bar.children].filter(c=>c.matches("button,[role='tab']"));
-      const proto=tabs.find(t=>!/\b(on|active|selected)\b/.test(t.className))||tabs[0];
-      const tab=proto.cloneNode(false);tab.removeAttribute("onclick");tab.removeAttribute("id");tab.removeAttribute("aria-selected");
-      tab.classList.add("bsTab");tab.type="button";tab.textContent="Customize site";bar.appendChild(tab);
-      /* panel goes right after the tab row; other tab content is hidden while it's open */
-      const panel=document.createElement("div");panel.id="bsModLook";panel.hidden=true;bar.insertAdjacentElement("afterend",panel);
-      const others=()=>[...bar.parentElement.children].filter(c=>c!==bar&&c!==panel);
-      const close=()=>{if(panel.hidden)return;panel.hidden=true;tab.classList.remove("on","active");others().forEach(c=>{if(c.dataset.bsHid){c.style.display=c.dataset.bsDisp||"";delete c.dataset.bsHid}})};
-      tab.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();
-        tabs.forEach(t=>t.classList.remove("on","active","selected"));tab.classList.add("on","active");
-        others().forEach(c=>{if(!c.dataset.bsHid&&c.querySelector&&!c.contains(bar)){c.dataset.bsHid="1";c.dataset.bsDisp=c.style.display;c.style.display="none"}});
-        panel.hidden=false;openLook(panel)});
-      tabs.forEach(t=>t.addEventListener("click",close));
-    }else{
-      /* no tab row found: put the button under the Mod tool title */
-      const h=[...root.querySelectorAll("h1,h2,h3,h4,.sheetTitle,.modalTitle,[class*='title' i]")].find(x=>MOD_RE.test(x.textContent))||root.firstElementChild;
-      const b=document.createElement("button");b.type="button";b.className="bsModBtn";b.innerHTML="🎨 <span>Customize site</span><small>Brand name, logo, fonts, colours, animation, buttons</small>";b.onclick=()=>openLook();
-      (h||root).insertAdjacentElement(h?"afterend":"afterbegin",b);
-    }
+  document.querySelectorAll(".bsTab,.bsModBtn").forEach(e=>e.remove());   /* old buttons from the last version */
+  if(!canCustomize()){document.querySelectorAll("#bsModTabs,#bsModLook").forEach(e=>e.remove());return}
+  modHeads().forEach(h=>{
+    const root=h.closest(".modal,.sheet,[role='dialog']")||h.parentElement;if(!root||root.querySelector("#bsModTabs"))return;
+    /* the part of the Mod tool that holds the title stays; everything below it is the "Role assigning" page */
+    let keep=h;while(keep.parentElement&&keep.parentElement!==root)keep=keep.parentElement;
+    const tabs=document.createElement("div");tabs.id="bsModTabs";tabs.setAttribute("role","tablist");
+    tabs.innerHTML=`<button type="button" role="tab" data-tab="roles" class="on" aria-selected="true">${IC_PTR}<span>Role assigning</span></button><button type="button" role="tab" data-tab="look" aria-selected="false">${IC_HAM}<span>Customize</span></button>`;
+    const panel=document.createElement("div");panel.id="bsModLook";panel.hidden=true;
+    keep.insertAdjacentElement("afterend",tabs);tabs.insertAdjacentElement("afterend",panel);
+    const pages=()=>[...root.children].filter(c=>c!==keep&&c!==tabs&&c!==panel);
+    tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;
+      const look=b.dataset.tab==="look";
+      tabs.querySelectorAll("button").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-selected",x===b)});
+      pages().forEach(c=>{if(look){if(!c.dataset.bsHid){c.dataset.bsHid="1";c.dataset.bsDisp=c.style.display;c.style.display="none"}}
+        else if(c.dataset.bsHid){c.style.display=c.dataset.bsDisp||"";delete c.dataset.bsHid}});
+      panel.hidden=!look;if(look)openLook(panel);
+    });
   });
 }
 let iT=0;new MutationObserver(()=>{clearTimeout(iT);iT=setTimeout(injectBtn,250)}).observe(document.documentElement,{subtree:true,childList:true});

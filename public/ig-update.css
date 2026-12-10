@@ -240,8 +240,6 @@ body.igCamOpen{overflow:hidden}
 /* Filter circles: full-width row that scrolls under the shutter, centered + snapping, live camera preview inside */
 .igCamFx{left:0!important;right:0!important;padding:6px calc(50% - 26px)!important;gap:16px!important;scroll-snap-type:x mandatory;z-index:1}
 .igCamFx button{width:52px!important;height:52px!important;scroll-snap-align:center;border:2px solid #fff9!important;transition:transform .15s,opacity .15s;opacity:.9}
-.igCamFx button i{background:var(--fxprev,linear-gradient(135deg,#9ab,#456)) center/cover no-repeat!important}
-.igCam.selfie .igCamFx button i{transform:scaleX(-1)}
 .igCamFx button.on{opacity:1;border-color:transparent!important;box-shadow:none!important}  /* selected filter shows inside the shutter ring, like Instagram */
 .igCamShutter{z-index:2}
 .igCamFx:not(.hide)~.igCamShutter{background:#0000}
@@ -308,13 +306,11 @@ body.igCamOpen{overflow:hidden}
 .bsSheet footer button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;background:#ffffff14;color:inherit;cursor:pointer}
 .bsSheet footer .pri{background:#2f80ff;color:#fff}
 
-/* Story viewer: media fills the screen, bars + name overlay it, bars evenly spaced and aligned */
-#storyViewer .bsStoryStage{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border-radius:0!important;overflow:hidden!important;transform:none!important;background:#000}
-#storyViewer .bsStoryMedia{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;margin:0!important;transform:none!important}
-#storyViewer .bsStoryTop{position:absolute!important;top:0!important;left:0!important;right:0!important;z-index:6!important;margin:0!important;padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;background:linear-gradient(#0000008c,#0000)!important}
-#storyViewer .bsBars{display:flex!important;align-items:center!important;gap:3px!important;margin:0 0 8px!important;padding:0 8px!important;width:auto!important;box-sizing:border-box!important}
-#storyViewer .bsTrack{flex:1 1 0!important;min-width:0!important;width:auto!important;height:2.5px!important;margin:0!important;padding:0!important;border-radius:2px!important;background:#ffffff59!important;overflow:hidden!important;position:relative!important}
-#storyViewer .bsFill{position:absolute!important;left:0!important;top:0!important;height:100%!important;max-width:100%!important;margin:0!important;background:#fff!important;border-radius:inherit!important;transform-origin:left center}
+/* Story bar (drawn by ig-update.js over the app's bar) */
+#storyViewer .bsHideBars{visibility:hidden!important}
+#bsBar{position:absolute;left:8px;right:8px;z-index:50;display:flex;gap:4px;pointer-events:none}
+#bsBar i{flex:1 1 0;height:2.5px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+#bsBar b{display:block;height:100%;background:#fff;transform-origin:left center;transform:scaleX(0);will-change:transform}
 
 /* Customize site tab inside the Mod tool */
 .bsTab.on,.bsTab.active{opacity:1}
@@ -325,3 +321,16 @@ body.igCamOpen{overflow:hidden}
 .bsInline .bsSheet footer{padding:12px 2px 4px}
 .bsInline .bsX{display:none}
 .bsRow input[type=text]{background:#1b2030;color:inherit;border:1px solid #ffffff1f;border-radius:8px;padding:8px 10px;font-size:14px;width:55%}
+
+/* Mod tool: two tab boxes side by side */
+#bsModTabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px}
+#bsModTabs button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:12px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:600 15px/1.2 inherit;cursor:pointer;transition:background .15s,border-color .15s}
+#bsModTabs button svg{width:20px;height:20px;flex:0 0 auto}
+#bsModTabs button.on{border-color:var(--bsA1,#2f80ff);background:color-mix(in srgb,var(--bsA1,#2f80ff) 18%,transparent);color:#fff}
+#bsModTabs button:focus-visible{outline:2px solid var(--bsA1,#2f80ff);outline-offset:2px}
+
+/* Settings: Go viral switch */
+#bsViralRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+#bsViralRow b{display:block;font-size:15px}
+#bsViralRow small{display:block;margin-top:3px;font-size:13px;line-height:1.35;opacity:.7}
+#bsViralRow .bsSw{flex:0 0 auto}
