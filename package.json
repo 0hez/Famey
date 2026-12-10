@@ -1,0 +1,16 @@
+{
+  "name": "creatorhub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CreatorHub: website, API and database on Render.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "migrate": "node scripts/migrate-from-supabase.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "pg": "^8.11.3"
+  }
+}
