@@ -779,7 +779,7 @@ function acThumb(f){
 function igRow(g){
   const f=g.items[0],read=g.items.every(n=>n.read);
   const text=g.items.length>1?(g.kind==="like"?"liked your post.":"started following you."):f.bot?(f.type==="like"?"liked your post.":f.type==="follow"?"started following you.":`commented: ${esc(f.text)}`):notifText(f);
-  const go=f.postId?`openPostDetail('${esc(f.postId)}')`:f.bot?"void 0":`viewUser('${esc(f.from)}')`;
+  const go=f.postId?`openPostDetail('${esc(f.postId)}')`:`viewUser('${esc(f.from)}')`;
   const av=g.items.length>1
     ?`<span class="acAv two">${acAvatar(g.items[1])}${acAvatar(f)}</span>`
     :`<span class="acAv">${acAvatar(f)}</span>`;
@@ -848,19 +848,16 @@ const FIRST=["jay","mia","kai","zoe","leo","ava","nico","luna","eli","nova","max
 const LAST=["rivera","kim","brooks","silva","nguyen","carter","patel","diaz","moore","lopez","reyes","khan","bennett","price","ortiz","hayes","cole","ward","flores","james","ali","grant","perez","lane","stone"];
 const WORDS=["vibes","daily","official","world","szn","fits","clips","x","hq","era","mode","wave","nation","club","tv","jpg"];
 const EMO=["🌴","🎧","🏀","🌙","🔥","🌸","⚡","🎮","🍓","🌊","🦋","💎","🎨","📸","🛹","🌵","🪐","🍒","🧃","🎸"];
-const CMT=["🔥🔥🔥","this is crazy 😭","LEGEND","you never miss","obsessed with this","W post","how are you this good","the vibes are unmatched ✨","need more of this","goated 🐐","literally iconic","ok this went hard","who else is here early","you dropped this 👑","i can't stop watching","🙌🙌","be so fr this is fire","main character energy","saving this rn","no way 😮","❤️❤️❤️","the edit 😮‍💨","say less","bro snapped","we stan"];
+const CMT=["🔥🔥","🔥🔥🔥","🔥","🔥🔥🔥🔥","that’s hard 🔥","too hard 🔥🔥","goes crazy 🔥","W 🔥","sheesh 🥶","cold 🥶","fye 🔥","you ate 👏","W post 🏆","😍😍","🙌🙌","💯💯","goat 🐐","clean ✨","crazy 🤯","🔥👑","yooo 👀🔥","unreal 😭🔥"];
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
-function vbName(r){const f=pick(r,FIRST),l=pick(r,LAST),w=pick(r,WORDS),n=Math.floor(r()*99);
-  return pick(r,[`${f}.${l}`,`${f}_${w}`,`${f}${l}${n}`,`its${f}`,`${f}.${w}${n}`,`${f}x${l}`,`${l}.${f}`,`the${f}${w}`])}
+const vbName=r=>pick(r,(vbState()||{}).bots||[]);   /* only real bot accounts */
 const AVC={};
 const PICS=["dog","cat","beach","city","car","mountains","sunset","puppy","kitten","ocean"];
 function vbAvatar(name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;
   return `https://loremflickr.com/150/150/${PICS[h%PICS.length]}?lock=${h%100000}`}
 document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&/loremflickr/.test(t.src)){t.src=vbFallback(t.src)}},true);
-function vbFallback(name){if(AVC[name])return AVC[name];let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))|0;const r=rng(h),a=Math.floor(r()*360),b=(a+40+Math.floor(r()*120))%360;
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},80%,62%)"/><stop offset="1" stop-color="hsl(${b},70%,42%)"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><text x="32" y="42" font-size="28" text-anchor="middle">${pick(r,EMO)}</text></svg>`;
-  return AVC[name]="data:image/svg+xml,"+encodeURIComponent(svg)}
+function vbFallback(src){return "https://picsum.photos/seed/"+encodeURIComponent(src.slice(-12))+"/150"}   /* backup is a real photo too */
 const vbKey=()=>"bsViral:"+igUid();
 let vbRaw=null,vbObj=null;   /* only re-read the saved data when it changed: avatars ask for it a lot */
 function vbState(){try{const raw=localStorage.getItem(vbKey());if(raw!==vbRaw){vbRaw=raw;vbObj=JSON.parse(raw||"null")}return vbObj}catch(_){return null}}
@@ -871,7 +868,7 @@ const vbFollowers=min=>Math.floor(42*Math.pow(Math.max(0,min),.86));
 function vbMyPosts(){try{if(typeof postIndex==="undefined")return[];const me=igUid();
   return [...postIndex.values()].filter(p=>{const a=p&&(p.username||p.author||p.user||p.owner||p.userId||(p.authorUser&&p.authorUser.username));return a&&String(typeof a==="object"?(a.username||a.id):a).toLowerCase()===me}).map(p=>String(p.id||p._id||p.postId)).filter(Boolean)}catch(_){return[]}}
 function vbTick(){
-  const st=vbState();if(!st||!st.on||!igUid())return;
+  const st=vbState();if(!st||!st.on||!igUid()||!(st.bots||[]).length)return;
   vbLoadMine(st);
   const now=Date.now(),r=rng(now&0x7fffffff),mins=(now-st.start)/60000,lastMins=(st.last-st.start)/60000;
   const newF=Math.max(0,vbFollowers(mins)-vbFollowers(lastMins));st.fol=vbFollowers(mins);
@@ -907,11 +904,11 @@ function vbCount(){
     if(shown!==want){num.textContent=want}num.dataset.bsShown=want;
   });
 }
-window.bsSetViral=on=>{let st=vbState()||{start:Date.now(),last:Date.now(),fol:0,ev:[]};
+window.bsSetViral=on=>{let st=vbState()||{start:Date.now(),last:Date.now(),fol:0,ev:[],reset:"new",pool:2};
   /* turning it back on carries on from the frozen number (no burst for the time it was off) */
   if(on&&!st.on){st.start=Date.now()-((st.fol?Math.pow(st.fol/42,1/.86):0)*60000);st.last=Date.now()}
   if(!on&&st.on){const mins=(Date.now()-st.start)/60000;st.fol=Math.max(st.fol||0,vbFollowers(mins))}
-  st.on=!!on;vbSave(st);VB.dirty=true;vbPaint();vbCount();if(on)vbTick()};
+  st.on=!!on;vbSave(st);VB.dirty=true;vbPaint();vbCount();vbPush()};
 setInterval(vbTick,4000);
 let vcT=0;new MutationObserver(()=>{clearTimeout(vcT);vcT=setTimeout(vbCount,200)}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
 /* the switch, in everyone's Settings */
@@ -988,12 +985,35 @@ function vbPosts(){
   });
 }
 setInterval(vbPosts,1000);
-/* send my numbers to the server so everyone can see them */
-let vbSent="";
-function vbPush(){const st=vbState(),me=igUid();if(!st||!me)return;
-  const data={fol:st.fol||0,tally:Object.fromEntries(Object.entries(st.tally||{}).slice(-60).map(([k,t])=>[k,{...t,c:t.c.slice(-20)}]))},key=me+JSON.stringify(data);if(key===vbSent)return;vbSent=key;
-  postsApi({action:"viralSync",...data}).catch(()=>{vbSent=""})}
-setInterval(vbPush,10000);
+/* send my numbers to the server so everyone can see them; it answers with the bot accounts and any staff reset */
+function vbPush(){const st=vbState();if(!st||!igUid())return;
+  const tally=Object.fromEntries(Object.entries(st.tally||{}).slice(-60).map(([k,t])=>[k,{...t,c:t.c.slice(-20)}]));
+  postsApi({action:"viralSync",on:!!st.on,fol:st.fol||0,tally,reset:st.reset||0}).then(d=>{
+    const now=vbState();if(!now)return;
+    if(now.reset!=="new"&&(now.reset||0)!==d.resetAt){vbWipe();return}
+    now.reset=d.resetAt;now.bots=d.bots;(d.bots||[]).forEach(n=>BOTS.add(n));
+    if(now.pool!==2&&d.bots.length){   /* older made-up names become real accounts */
+      const to=n=>d.bots[[...String(n)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)%d.bots.length];
+      (now.ev||[]).forEach(e=>e.from=to(e.from));Object.values(now.tally||{}).forEach(t=>t.c.forEach(c=>c.username=to(c.username)));now.pool=2}
+    vbSave(now);
+  }).catch(()=>{})}
+function vbWipe(){try{localStorage.removeItem(vbKey())}catch(_){}location.reload()}
+setInterval(vbPush,10000);setTimeout(vbPush,2000);
+/* Mod tools: reset every bot like, comment, follow and DM */
+const RESETTERS=["kervo","admin","developer","staff"];
+try{STAFF_NAMES.add("staff")}catch(_){}
+setInterval(()=>{
+  const card=document.querySelector("#chStaffTools .chStaffCard");
+  if(!card||!RESETTERS.includes(igUid())||card.querySelector("#bsReset"))return;
+  const b=document.createElement("button");b.id="bsReset";b.type="button";b.className="btnDanger full";b.textContent="Reset all bot activity";
+  let armed=0;
+  b.onclick=()=>{
+    if(Date.now()-armed>4000){armed=Date.now();b.textContent="Tap again to wipe it for everyone";return}
+    b.disabled=true;b.textContent="Resetting…";
+    postsApi({action:"viralReset"}).then(()=>vbState()?vbWipe():location.reload()).catch(e=>{b.disabled=false;b.textContent="Reset all bot activity";toast(e.message)});
+  };
+  card.querySelector(".chStaffTop")?.insertAdjacentElement("afterend",b)||card.prepend(b);
+},700);
 const oHead=window.profileHeader;
 window.profileHeader=(u,own)=>oHead(u.viralFollowers&&(!own||!vbState())?{...u,followerCount:(u.followerCount??(u.followers||[]).length)+u.viralFollowers}:u,own);
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
