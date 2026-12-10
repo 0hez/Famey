@@ -141,3 +141,50 @@ body.igCamOpen{overflow:hidden}
 .logoText{font-size:42px!important}
 .mobileTop .logoText{font-size:38px!important}
 .authLogo{font-size:66px!important}
+
+/* ===== 6. Camera: zoom pill (hold record + slide up/down) ===== */
+.igCamZoom{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);background:#000a;border-radius:999px;padding:4px 14px;
+  font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;pointer-events:none;z-index:2}
+.igCamZoom[hidden]{display:none}
+
+/* ===== 7. Review screen, Instagram style: caption + one share button, Trim button for videos ===== */
+.igRev [hidden]{display:none!important}
+.igRevSide{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 66px);display:flex;flex-direction:column;gap:14px;align-items:center}
+.igRevSide button{width:54px;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.igRevSide .ico{width:44px;height:44px;border-radius:50%;background:#0007;display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.igRevSide .ico svg{width:24px;height:24px}
+.igRevSide .ico b{font-size:14px;font-weight:800}
+.igRevSide em{font-style:normal;font-size:11px;font-weight:700;text-shadow:0 1px 6px #000a}
+.igRevSide button.on .ico{background:#fff;color:#000}
+.igRevBottom{gap:12px;padding:30px 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.igRevFilters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.igRevFilters::-webkit-scrollbar{display:none}
+.igRevFilters button{flex:0 0 auto;border:1.5px solid #fff5;background:#0006;color:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer}
+.igRevFilters button.on{background:#fff;color:#000;border-color:#fff}
+.igRevCap{width:100%;box-sizing:border-box;border:0;outline:0;background:#0007;color:#fff;border-radius:14px;padding:13px 15px;font-size:16px;font-weight:500;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.igRevCap::placeholder{color:#fffb}
+.igRevSendBtn{width:100%;height:50px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff3d8b,#a64dff);color:#fff;font-weight:800;font-size:16px;
+  display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.igRevSendBtn svg{width:22px;height:22px}
+.igRevSendBtn:active{transform:scale(.98)}
+
+/* Trim bar */
+.igTrimBar{position:absolute;left:0;right:0;bottom:0;padding:26px 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(#0000,#000d 38%);display:flex;flex-direction:column;gap:14px}
+.igTrimInfo{text-align:center;font-weight:800;font-size:13px;text-shadow:0 1px 6px #000}
+.igTrimTrack{position:relative;height:58px;margin:0 6px;border-radius:8px;overflow:hidden;background:#222;touch-action:none}
+.igTrimStrip{position:absolute;inset:0;display:flex}
+.igTrimStrip i{flex:1 1 0;min-width:0;background:#2a2733 center/cover no-repeat}
+.igTrimSel{position:absolute;top:0;bottom:0;box-sizing:border-box;border-top:3px solid #fff;border-bottom:3px solid #fff;box-shadow:0 0 0 100vmax #000a;min-width:36px}
+.igTrimSel .h{position:absolute;top:-3px;bottom:-3px;width:16px;background:#fff;touch-action:none;cursor:ew-resize}
+.igTrimSel .h.l{left:0;border-radius:8px 0 0 8px}
+.igTrimSel .h.r{right:0;border-radius:0 8px 8px 0}
+.igTrimSel .h::before{content:"";position:absolute;left:50%;top:50%;width:3px;height:22px;margin:-11px 0 0 -1.5px;border-radius:2px;background:#0007}
+.igTrimSel .h::after{content:"";position:absolute;top:-8px;bottom:-8px;left:-6px;right:-6px}
+.igTrimBtns{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.igTrimBtns button{border:0;background:none;color:#fff;font-weight:700;font-size:16px;padding:10px 16px;cursor:pointer}
+.igTrimBtns button.pri{background:#fff;color:#000;border-radius:999px;padding:10px 26px;font-weight:800}
+
+/* ===== 8. Story videos fill the whole screen (no small box / black bars) ===== */
+#storyViewer video,.storyViewer video,.storyStage video,.storyMedia video,.storyFrame video,.storyContent video,.storySlide video,.storyBody video{
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;aspect-ratio:auto!important}

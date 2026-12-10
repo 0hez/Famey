@@ -35,7 +35,7 @@ function pixelFilter(d,f){
     d[i]=r;d[i+1]=g;d[i+2]=b;
   }
 }
-const CAM={stream:null,mode:"story",facing:"user",rec:null,chunks:[],tick:0,t0:0,secs:0,thumb:"",ov:null,starting:false,filter:0,grid:false,timer:0,flash:false,torch:false,counting:0,lastTap:0,cv:null,cx:null,raf:0,boom:false,layout:false,slots:[],nameT:0};
+const CAM={stream:null,mode:"story",facing:"user",rec:null,chunks:[],tick:0,t0:0,secs:0,thumb:"",ov:null,starting:false,filter:0,grid:false,timer:0,flash:false,torch:false,counting:0,lastTap:0,cv:null,cx:null,raf:0,boom:false,layout:false,slots:[],nameT:0,zoom:1,zoomT:1,bg:null,zEl:null};
 const ICON={
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -68,6 +68,7 @@ function camBuild(){
     <div class="igCamGrid" id="igCamGrid" hidden></div>
     <div class="igCamFlashFx" id="igCamFlashFx"></div>
     <div class="igCamCount" id="igCamCount" hidden></div>
+    <div class="igCamZoom" id="igCamZoom" hidden>1.0x</div>
     <div class="igCamTop">
       <button type="button" class="igCamBtn" id="igCamClose" aria-label="Close">${ICON.x}</button>
       <div class="igCamTopMid"><button type="button" class="igCamBtn" id="igCamFlash" aria-label="Flash">${ICON.boltOff}</button><span class="igCamTimer" id="igCamTimer" hidden>0:00</span></div>
@@ -127,9 +128,11 @@ function camBuild(){
   /* double-tap the picture to flip, like Instagram */
   $q("#igCamView",ov).addEventListener("click",e=>{if(e.target.id!=="igCamCanvas"&&e.target.id!=="igCamGrid")return;
     $q("#igCamSettings",ov).hidden=true;const n=Date.now();if(n-CAM.lastTap<320){CAM.lastTap=0;flip()}else CAM.lastTap=n});
-  const sh=$q("#igCamShutter",ov);let holdT=0,isRec=false;
-  sh.addEventListener("pointerdown",e=>{e.preventDefault();try{sh.setPointerCapture(e.pointerId)}catch(_){}isRec=false;clearTimeout(holdT);
+  const sh=$q("#igCamShutter",ov);let holdT=0,isRec=false,refY=0;
+  sh.addEventListener("pointerdown",e=>{e.preventDefault();try{sh.setPointerCapture(e.pointerId)}catch(_){}isRec=false;refY=e.clientY;clearTimeout(holdT);
     holdT=setTimeout(()=>{if(CAM.counting||CAM.boom||CAM.layout)return;isRec=camRecStart()},380)});
+  /* while holding to record: slide finger UP to zoom in, back DOWN to zoom out */
+  sh.addEventListener("pointermove",e=>{if(!isRec)return;const dy=refY-e.clientY;CAM.zoomT=Math.max(1,Math.min(5,1+Math.max(0,dy)/(innerHeight*.4)*4))});
   const up=e=>{clearTimeout(holdT);if(isRec){isRec=false;camRecStop()}else if(e.type==="pointerup")camShutterTap()};
   sh.addEventListener("pointerup",up);sh.addEventListener("pointercancel",up);
   sh.addEventListener("contextmenu",e=>e.preventDefault());
@@ -179,10 +182,25 @@ function camLoop(){
   if(!ov||ov.hidden||!CAM.stream){CAM.raf=0;return}
   const v=$q("#igCamVideo",ov);
   if(v.videoWidth&&c.clientWidth){
-    const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);
-    if(c.width!==W||c.height!==H){c.width=W;c.height=H}
-    const s=Math.max(W/v.videoWidth,H/v.videoHeight),sw=W/s,sh=H/s;
-    CAM.cx.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,W,H);
+    /* while recording the canvas size is locked, so the saved video never changes size halfway */
+    if(!CAM.rec){
+      const dpr=Math.min(devicePixelRatio||1,2),W0=Math.round(c.clientWidth*dpr)&~1,H0=Math.round(c.clientHeight*dpr)&~1;
+      if(c.width!==W0||c.height!==H0){c.width=W0;c.height=H0}
+    }
+    const W=c.width,H=c.height,vw=v.videoWidth,vh=v.videoHeight,x=CAM.cx;
+    CAM.zoom+=(CAM.zoomT-CAM.zoom)*.25;if(Math.abs(CAM.zoomT-CAM.zoom)<.003)CAM.zoom=CAM.zoomT;
+    /* 1x = the camera's whole picture (normal, not cropped in). Soft blurred fill covers the rest of the screen. */
+    const s=Math.min(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;
+    if(dw<W-1||dh<H-1){
+      const bw=32,bh=Math.max(2,Math.round(bw*H/W));
+      let b=CAM.bg;if(!b||b.height!==bh){b=CAM.bg=document.createElement("canvas");b.width=bw;b.height=bh}
+      const k=Math.max(bw/vw,bh/vh);
+      b.getContext("2d").drawImage(v,(bw-vw*k)/2,(bh-vh*k)/2,vw*k,vh*k);
+      x.imageSmoothingEnabled=true;x.drawImage(b,0,0,W,H);x.fillStyle="rgba(0,0,0,.35)";x.fillRect(0,0,W,H);
+    }
+    x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);
+    const z=CAM.zEl||(CAM.zEl=$q("#igCamZoom",ov));
+    if(z){const show=CAM.zoom>1.02||(CAM.rec&&CAM.zoomT>1);if(z.hidden===show)z.hidden=!show;if(show)z.textContent=CAM.zoom.toFixed(1)+"x"}
   }
   CAM.raf=requestAnimationFrame(camLoop);
 }
@@ -195,7 +213,7 @@ async function camStart(){
     CAM.stream=s;v.srcObject=s;CAM.cv.classList.toggle("mirror",CAM.facing==="user");
     CAM.cv.style.setProperty("filter",fCss(FILTERS[CAM.filter]));
     try{await v.play()}catch(_){}
-    CAM.flash=false;CAM.torch=false;
+    CAM.flash=false;CAM.torch=false;CAM.zoom=CAM.zoomT=1;
     try{
       const tr=s.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};CAM.torch=!!caps.torch;
       if(caps.zoom&&typeof caps.zoom.min==="number")await tr.applyConstraints({advanced:[{zoom:caps.zoom.min}]}).catch(()=>{});
@@ -228,11 +246,10 @@ function camDone(file,secs){
   camMakeThumb(file).then(u=>{if(u&&CAM.ov)camSetThumb(u)});
   reviewOpen(file,mode,secs||0);
 }
-/* full-resolution copy of the current camera frame */
+/* copy of the current viewfinder picture (same framing + zoom as on screen) */
 function camGrab(){
-  const v=$q("#igCamVideo",CAM.ov);if(!v||!v.videoWidth)return null;
-  const k=Math.min(1,1920/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement("canvas");
-  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c;
+  const c=CAM.cv;if(!c||!c.width)return null;
+  const o=document.createElement("canvas");o.width=c.width;o.height=c.height;o.getContext("2d").drawImage(c,0,0);return o;
 }
 function drawCover(x,src,dx,dy,dw,dh){
   const s=Math.max(dw/src.width,dh/src.height),sw=dw/s,sh=dh/s;
@@ -250,10 +267,7 @@ async function camPhoto(){
     drawCover(x,CAM.slots[0],0,0,1080,958);drawCover(x,CAM.slots[1],0,962,1080,958);CAM.slots=[];camToolsUI();
     const f=await canvasToFile(c,"layout");if(f)camDone(f,0);return;
   }
-  const vw=$q("#igCamView",CAM.ov),tw=vw.clientWidth||innerWidth,th=vw.clientHeight||innerHeight,k=Math.min(1,1920/Math.max(tw,th));
-  const c=document.createElement("canvas");c.width=Math.round(tw*k*Math.max(1,Math.min(2,fr.width/tw/k)));c.height=Math.round(c.width*th/tw);
-  drawCover(c.getContext("2d"),fr,0,0,c.width,c.height);
-  const f=await canvasToFile(c,"photo");if(f)camDone(f,0);
+  const f=await canvasToFile(fr,"photo");if(f)camDone(f,0);
 }
 function camShutterTap(){
   const ov=CAM.ov,cnt=$q("#igCamCount",ov);
@@ -269,7 +283,7 @@ async function camBoomerang(){
   const v=$q("#igCamVideo",ov),view=$q("#igCamView",ov);if(!v.videoWidth)return;
   const W=540,H=Math.round(W*view.clientHeight/view.clientWidth),frames=[];
   ov.classList.add("recording");
-  for(let i=0;i<10;i++){const c=document.createElement("canvas");c.width=W;c.height=H;drawCover(c.getContext("2d"),v,0,0,W,H);frames.push(c);await sleep(100)}
+  for(let i=0;i<10;i++){const c=document.createElement("canvas");c.width=W;c.height=H;drawCover(c.getContext("2d"),CAM.cv,0,0,W,H);frames.push(c);await sleep(100)}
   ov.classList.remove("recording");
   if(typeof toast==="function")toast("Making boomerang…");
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.drawImage(frames[0],0,0);
@@ -295,13 +309,17 @@ function camMime(){
 }
 function camRecStart(){
   const mime=camMime();if(mime===null||!CAM.stream)return false;
-  try{CAM.rec=new MediaRecorder(CAM.stream,mime?{mimeType:mime}:undefined)}catch(_){CAM.rec=null;return false}
-  CAM.chunks=[];const rec=CAM.rec;
+  /* record the viewfinder canvas (so zoom + framing are saved exactly as seen) with the mic audio */
+  let src=CAM.stream;
+  try{if(CAM.cv.captureStream){const vs=CAM.cv.captureStream(30);src=new MediaStream([...vs.getVideoTracks(),...CAM.stream.getAudioTracks()])}}catch(_){src=CAM.stream}
+  try{CAM.rec=new MediaRecorder(src,mime?{mimeType:mime,videoBitsPerSecond:5e6}:{videoBitsPerSecond:5e6})}
+  catch(_){try{CAM.rec=new MediaRecorder(src,mime?{mimeType:mime}:undefined)}catch(__){CAM.rec=null;return false}}
+  CAM.chunks=[];const rec=CAM.rec;CAM.zoomT=1;
   rec.ondataavailable=e=>{if(e.data&&e.data.size)CAM.chunks.push(e.data)};
   rec.onstop=()=>{
     clearInterval(CAM.tick);
     const type=(rec.mimeType||mime||"video/mp4").split(";")[0]||"video/mp4";
-    const blob=new Blob(CAM.chunks,{type});CAM.rec=null;const secs=(Date.now()-CAM.t0)/1000;
+    const blob=new Blob(CAM.chunks,{type});CAM.rec=null;CAM.zoomT=1;CAM.zoom=1;const secs=(Date.now()-CAM.t0)/1000;
     if(blob.size>1000)camDone(new File([blob],"video-"+Date.now()+"."+(/mp4/.test(type)?"mp4":"webm"),{type}),secs);
     else CAM.ov.classList.remove("recording");
   };
@@ -343,32 +361,44 @@ window.openStoryComposer=()=>camOpen("story");
   document.addEventListener("touchcancel",()=>{g=null},{passive:true,capture:true});
 })();
 
-/* ---------- Review screen: filters, trim, slo-mo / fast, then continue to the normal composer ---------- */
-const REV={ov:null,file:null,url:"",mode:"story",isVideo:false,filter:0,speed:1,start:0,end:0,dur:0,busy:false};
+/* ---------- Review screen (like Instagram): filters, Trim button (videos), speed, caption, ONE button to share ---------- */
+ICON.cut='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 18M8.6 16.4L20 6"/></svg>';
+ICON.arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const SPEEDS=[1,.5,2];
+const REV={ov:null,file:null,url:"",mode:"story",isVideo:false,filter:0,speed:1,start:0,end:0,dur:0,busy:false,loop:0,thumbsId:0,thumbsUrl:"",snap:null,drag:false};
 function revBuild(){
   if(REV.ov)return REV.ov;
   const ov=document.createElement("div");ov.id="igRev";ov.className="igRev";ov.hidden=true;
   ov.innerHTML=`<div class="igRevStage" id="igRevStage"></div>
-  <div class="igRevTop"><button type="button" class="igCamBtn" id="igRevBack" aria-label="Back">${ICON.back}</button><button type="button" class="igRevNext" id="igRevNext">Next</button></div>
-  <div class="igRevBottom">
-    <div class="igRevTools" id="igRevTools" hidden>
-      <div class="igRevRow"><span>Start</span><input type="range" id="igRevStart" min="0" max="1000" step="1" value="0"><b id="igRevStartT">0:00</b></div>
-      <div class="igRevRow"><span>End</span><input type="range" id="igRevEnd" min="0" max="1000" step="1" value="1000"><b id="igRevEndT">0:00</b></div>
-      <div class="igRevSpeed" id="igRevSpeed"><button type="button" data-s="0.5">Slo-mo</button><button type="button" data-s="1" class="on">Normal</button><button type="button" data-s="2">Fast</button></div>
-    </div>
-    <div class="igCamFilters" id="igRevFilters"></div>
+  <div class="igRevTop"><button type="button" class="igCamBtn" id="igRevBack" aria-label="Back">${ICON.back}</button></div>
+  <div class="igRevSide" id="igRevSide">
+    <button type="button" id="igRevTrimBtn" hidden><span class="ico">${ICON.cut}</span><em>Trim</em></button>
+    <button type="button" id="igRevSpeedBtn" hidden><span class="ico"><b id="igRevSpeedT">1x</b></span><em>Speed</em></button>
+  </div>
+  <div class="igRevBottom" id="igRevBottom">
+    <div class="igRevFilters" id="igRevFilters"></div>
+    <input class="igRevCap" id="igRevCap" type="text" placeholder="Add a caption…" maxlength="300" enterkeyhint="done" autocomplete="off">
+    <button type="button" class="igRevSendBtn" id="igRevSend"><span id="igRevSendT">Your story</span>${ICON.arrow}</button>
+  </div>
+  <div class="igTrimBar" id="igTrimBar" hidden>
+    <div class="igTrimInfo" id="igTrimInfo">0:00</div>
+    <div class="igTrimTrack" id="igTrimTrack"><div class="igTrimStrip" id="igTrimStrip"></div><div class="igTrimSel" id="igTrimSel"><i class="h l"></i><i class="h r"></i></div></div>
+    <div class="igTrimBtns"><button type="button" id="igTrimCancel">Cancel</button><button type="button" class="pri" id="igTrimDone">Done</button></div>
   </div>
   <div class="igRevBusy" id="igRevBusy" hidden><div><i></i><span id="igRevBusyT">Processing…</span></div></div>`;
   document.body.appendChild(ov);REV.ov=ov;
   $q("#igRevBack",ov).onclick=()=>{if(REV.busy)return;const m=REV.mode;revClose();camOpen(m)};
   $q("#igRevFilters",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;REV.filter=+b.dataset.i;CAM.filter=REV.filter;revFilterUI()});
-  $q("#igRevSpeed",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b)return;REV.speed=+b.dataset.s;
-    ov.querySelectorAll("#igRevSpeed button").forEach(x=>x.classList.toggle("on",x===b));const m=$q("#igRevMedia",ov);if(m&&m.playbackRate!==undefined)m.playbackRate=REV.speed});
-  $q("#igRevStart",ov).oninput=e=>{const m=$q("#igRevMedia",ov);let v=e.target.value/1000*REV.dur;if(v>REV.end-.5)v=Math.max(0,REV.end-.5);REV.start=v;
-    e.target.value=Math.round(v/REV.dur*1000);$q("#igRevStartT",ov).textContent=fmtT(v);if(m)try{m.currentTime=v}catch(_){}};
-  $q("#igRevEnd",ov).oninput=e=>{let v=e.target.value/1000*REV.dur;if(v<REV.start+.5)v=Math.min(REV.dur,REV.start+.5);REV.end=v;
-    e.target.value=Math.round(v/REV.dur*1000);$q("#igRevEndT",ov).textContent=fmtT(v)};
-  $q("#igRevNext",ov).onclick=revNext;
+  $q("#igRevSpeedBtn",ov).onclick=()=>{
+    REV.speed=SPEEDS[(SPEEDS.indexOf(REV.speed)+1)%SPEEDS.length];$q("#igRevSpeedT",ov).textContent=REV.speed+"x";
+    const m=$q("#igRevMedia",ov);if(m)m.playbackRate=REV.speed;
+  };
+  $q("#igRevTrimBtn",ov).onclick=trimOpen;
+  $q("#igTrimCancel",ov).onclick=()=>{if(REV.snap){REV.start=REV.snap.s;REV.end=REV.snap.e}trimClose()};
+  $q("#igTrimDone",ov).onclick=trimClose;
+  ov.querySelectorAll(".igTrimSel .h").forEach(h=>h.addEventListener("pointerdown",trimDragStart));
+  $q("#igRevSend",ov).onclick=revSend;
+  $q("#igRevCap",ov).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
   return ov;
 }
 function revFilterUI(){
@@ -378,31 +408,108 @@ function revFilterUI(){
 function revBusy(on,t){const ov=REV.ov;if(!ov)return;$q("#igRevBusy",ov).hidden=!on;if(t)$q("#igRevBusyT",ov).textContent=t}
 function revClose(){
   const ov=REV.ov;if(!ov)return;
+  clearInterval(REV.loop);REV.loop=0;REV.thumbsId++;
   const m=$q("#igRevMedia",ov);if(m&&m.pause)try{m.pause()}catch(_){}
   $q("#igRevStage",ov).innerHTML="";ov.hidden=true;document.body.classList.remove("igCamOpen");
+  $q("#igTrimBar",ov).hidden=true;
   if(REV.url){try{URL.revokeObjectURL(REV.url)}catch(_){}REV.url=""}
+}
+/* webm files from MediaRecorder often report an infinite length - this finds the real one */
+function revDuration(m,fallback){
+  return new Promise(res=>{
+    const ok=()=>isFinite(m.duration)&&m.duration>0;
+    const go=()=>{
+      if(ok())return res(m.duration);
+      const fix=()=>{m.removeEventListener("timeupdate",fix);const d=ok()?m.duration:(fallback||0);try{m.currentTime=0}catch(_){}res(d)};
+      m.addEventListener("timeupdate",fix);try{m.currentTime=1e101}catch(_){res(fallback||0)}
+      setTimeout(()=>res(ok()?m.duration:(fallback||0)),2500);
+    };
+    if(m.readyState>=1)go();else m.addEventListener("loadedmetadata",go,{once:true});
+  });
 }
 function reviewOpen(file,mode,secs){
   const ov=revBuild();
   if(REV.url){try{URL.revokeObjectURL(REV.url)}catch(_){}}
+  clearInterval(REV.loop);REV.thumbsId++;
   REV.file=file;REV.mode=mode;REV.isVideo=/^video\//i.test(file.type||"")||/\.(mp4|mov|m4v|webm)$/i.test(file.name||"");
-  REV.filter=CAM.filter;REV.speed=1;REV.start=0;REV.end=0;REV.dur=0;REV.busy=false;REV.url=URL.createObjectURL(file);
-  $q("#igRevStage",ov).innerHTML=REV.isVideo?`<video id="igRevMedia" src="${REV.url}" playsinline muted loop autoplay></video>`:`<img id="igRevMedia" src="${REV.url}" alt="">`;
+  REV.filter=CAM.filter;REV.speed=1;REV.start=0;REV.end=0;REV.dur=0;REV.busy=false;REV.thumbsUrl="";REV.snap=null;REV.url=URL.createObjectURL(file);
+  $q("#igRevStage",ov).innerHTML=REV.isVideo
+    ?`<video id="igRevMedia" src="${REV.url}" playsinline muted loop autoplay></video>`
+    :`<img id="igRevMedia" src="${REV.url}" alt="">`;
   $q("#igRevFilters",ov).innerHTML=filterChips(REV.filter);
-  const tools=$q("#igRevTools",ov);tools.hidden=true;
-  ov.querySelectorAll("#igRevSpeed button").forEach(x=>x.classList.toggle("on",x.dataset.s==="1"));
-  $q("#igRevStart",ov).value=0;$q("#igRevEnd",ov).value=1000;$q("#igRevStartT",ov).textContent="0:00";
+  $q("#igRevSendT",ov).textContent=mode==="story"?"Your story":"Share post";
+  $q("#igRevCap",ov).value="";
+  $q("#igRevTrimBtn",ov).hidden=true;$q("#igRevTrimBtn",ov).classList.remove("on");
+  $q("#igRevSpeedBtn",ov).hidden=true;$q("#igRevSpeedT",ov).textContent="1x";
+  $q("#igTrimBar",ov).hidden=true;$q("#igRevBottom",ov).hidden=false;$q("#igRevSide",ov).hidden=false;
   revBusy(false);ov.hidden=false;document.body.classList.add("igCamOpen");revFilterUI();
   if(REV.isVideo){
     const m=$q("#igRevMedia",ov);
-    const meta=()=>{
-      let d=m.duration;if(!isFinite(d)||!d)d=secs||0;
-      if(!d)return;REV.dur=d;REV.start=0;REV.end=d;tools.hidden=false;$q("#igRevEndT",ov).textContent=fmtT(d);
-    };
-    m.addEventListener("loadedmetadata",meta);
-    m.addEventListener("timeupdate",()=>{if(REV.end&&m.currentTime>=REV.end-.05){try{m.currentTime=REV.start}catch(_){}m.play().catch(()=>{})}});
     m.addEventListener("play",()=>{m.playbackRate=REV.speed});
+    revDuration(m,secs).then(d=>{
+      if(!d||REV.ov.hidden)return;
+      REV.dur=d;REV.start=0;REV.end=d;
+      $q("#igRevTrimBtn",ov).hidden=false;$q("#igRevSpeedBtn",ov).hidden=false;
+      m.play().catch(()=>{});
+    });
+    /* keep playing only inside the trimmed part */
+    REV.loop=setInterval(()=>{
+      const m2=$q("#igRevMedia",ov);if(!m2||ov.hidden||!REV.end||REV.drag)return;
+      if(m2.currentTime>=REV.end-.05||m2.currentTime<REV.start-.3){try{m2.currentTime=REV.start}catch(_){}if(m2.paused)m2.play().catch(()=>{})}
+    },60);
   }
+}
+/* ----- Trim: tap Trim, drag the two ends over the strip of frames, Done ----- */
+function trimUI(){
+  const ov=REV.ov,d=REV.dur||1,sel=$q("#igTrimSel",ov);
+  sel.style.left=(REV.start/d*100)+"%";sel.style.width=((REV.end-REV.start)/d*100)+"%";
+  $q("#igTrimInfo",ov).textContent=(REV.end-REV.start).toFixed(1)+"s";
+}
+function trimOpen(){
+  const ov=REV.ov;if(!REV.dur)return;
+  REV.snap={s:REV.start,e:REV.end};
+  $q("#igRevBottom",ov).hidden=true;$q("#igRevSide",ov).hidden=true;$q("#igTrimBar",ov).hidden=false;
+  trimUI();if(REV.thumbsUrl!==REV.url){REV.thumbsUrl=REV.url;revThumbs()}
+}
+function trimClose(){
+  const ov=REV.ov;$q("#igTrimBar",ov).hidden=true;$q("#igRevBottom",ov).hidden=false;$q("#igRevSide",ov).hidden=false;
+  const trimmed=REV.start>.05||REV.end<REV.dur-.05;$q("#igRevTrimBtn",ov).classList.toggle("on",trimmed);
+  const m=$q("#igRevMedia",ov);if(m){try{m.currentTime=REV.start}catch(_){}m.play().catch(()=>{})}
+}
+function trimDragStart(e){
+  e.preventDefault();e.stopPropagation();
+  const h=e.currentTarget,left=h.classList.contains("l"),ov=REV.ov,m=$q("#igRevMedia",ov);
+  const w=$q("#igTrimTrack",ov).getBoundingClientRect().width||1,x0=e.clientX,s0=REV.start,e0=REV.end,MIN=Math.min(1,REV.dur/2);
+  try{h.setPointerCapture(e.pointerId)}catch(_){}
+  REV.drag=true;if(m)m.pause();
+  const mv=ev=>{
+    const dt=(ev.clientX-x0)/w*REV.dur;
+    if(left)REV.start=Math.max(0,Math.min(e0-MIN,s0+dt));else REV.end=Math.min(REV.dur,Math.max(s0+MIN,e0+dt));
+    trimUI();if(m)try{m.currentTime=left?REV.start:Math.max(REV.start,REV.end-.05)}catch(_){}
+  };
+  const up=()=>{
+    h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",up);h.removeEventListener("pointercancel",up);
+    REV.drag=false;if(m){try{m.currentTime=REV.start}catch(_){}m.play().catch(()=>{})}
+  };
+  h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
+}
+async function revThumbs(){
+  const id=++REV.thumbsId,strip=$q("#igTrimStrip",REV.ov),N=8;
+  strip.innerHTML="";for(let i=0;i<N;i++)strip.appendChild(document.createElement("i"));
+  const v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.src=REV.url;
+  try{await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=rej;setTimeout(rej,8000)})}catch(_){return}
+  const cells=[...strip.children],cv=document.createElement("canvas"),w=cv.width=72,h=cv.height=128,x=cv.getContext("2d");
+  for(let i=0;i<N;i++){
+    if(id!==REV.thumbsId)break;
+    try{
+      v.currentTime=Math.max(0,Math.min(REV.dur-.05,(i+.5)/N*REV.dur));
+      await new Promise(r=>{v.onseeked=r;setTimeout(r,1200)});
+      const k=Math.max(w/v.videoWidth,h/v.videoHeight);
+      x.drawImage(v,(w-v.videoWidth*k)/2,(h-v.videoHeight*k)/2,v.videoWidth*k,v.videoHeight*k);
+      cells[i].style.backgroundImage=`url(${cv.toDataURL("image/jpeg",.6)})`;
+    }catch(_){}
+  }
+  try{v.removeAttribute("src");v.load()}catch(_){}
 }
 async function revExportPhoto(){
   const f=FILTERS[REV.filter];
@@ -448,8 +555,39 @@ async function revExportVideo(){
   if(blob.size<1000)throw new Error("empty export");
   return new File([blob],"edit-"+Date.now()+"."+(/mp4/.test(type)?"mp4":"webm"),{type});
 }
-async function revNext(){
+/* ----- One tap share: hands the finished file to the app's own composer and presses its share button for you ----- */
+function igVisible(el){return !!(el&&el.getClientRects().length)&&!el.closest("#igRev,#igCam")}
+function igShareBtn(mode){
+  const inBox=b=>b.closest('.modal,.modalBack,.sheet,dialog,[role="dialog"],[class*="omposer"],[class*="odal"]');
+  const re=mode==="story"?/share\s*to\s*(your\s*)?story|add\s*to\s*(your\s*)?story/i:/^\s*(share|post|publish)\b/i;
+  const all=[...document.querySelectorAll("button")].filter(b=>igVisible(b)&&re.test((b.textContent||"").trim()));
+  return all.filter(inBox).pop()||(mode==="story"?all.pop():null)||null;
+}
+function igSetCaption(text){
+  if(!text)return;
+  const box=[...document.querySelectorAll("textarea,input[type=text]")].filter(igVisible)[0];if(!box)return;
+  const proto=box.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+  const set=Object.getOwnPropertyDescriptor(proto,"value").set;set.call(box,text);
+  box.dispatchEvent(new Event("input",{bubbles:true}));box.dispatchEvent(new Event("change",{bubbles:true}));
+}
+async function igAutoShare(file,mode,caption){
+  camSend(file,mode);
+  let btn=null;const t0=Date.now();
+  while(Date.now()-t0<30000){
+    btn=igShareBtn(mode);
+    if(btn&&!btn.disabled&&btn.getAttribute("aria-disabled")!=="true")break;
+    btn=null;await sleep(150);
+  }
+  if(!btn)return false;
+  igSetCaption(caption);await sleep(350);
+  btn=igShareBtn(mode)||btn;btn.click();
+  const t1=Date.now();
+  while(Date.now()-t1<60000){await sleep(250);const b=igShareBtn(mode);if(!b)return true}
+  return false;
+}
+async function revSend(){
   if(REV.busy)return;REV.busy=true;
+  const cap=($q("#igRevCap",REV.ov).value||"").trim(),mode=REV.mode;
   let out=REV.file;
   try{
     if(!REV.isVideo){
@@ -459,7 +597,12 @@ async function revNext(){
       if(REV.filter>0||trimmed||REV.speed!==1){revBusy(true,"Processing 0%");out=await revExportVideo()}
     }
   }catch(e){console.warn("Edit failed, using original",e);out=REV.file;if(typeof toast==="function")toast("Couldn’t apply edits — using the original")}
-  revBusy(false);REV.busy=false;const mode=REV.mode;revClose();camSend(out,mode);
+  revBusy(true,mode==="story"?"Adding to your story…":"Posting…");
+  let ok=false;
+  try{ok=await igAutoShare(out,mode,cap)}catch(e){console.warn("Auto share failed",e)}
+  revBusy(false);REV.busy=false;revClose();
+  if(ok){if(typeof toast==="function")toast(mode==="story"?"Added to your story":"Posted")}
+  else if(typeof toast==="function")toast("Tap share to finish");
 }
 
 /* ---------- 3. Activity: bubble over the heart + grouped rows (likes, follows, comments) ---------- */
