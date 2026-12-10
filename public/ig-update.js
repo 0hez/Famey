@@ -35,7 +35,7 @@ function pixelFilter(d,f){
     d[i]=r;d[i+1]=g;d[i+2]=b;
   }
 }
-const CAM={stream:null,mode:"story",facing:"environment",rec:null,chunks:[],tick:0,t0:0,secs:0,thumb:"",ov:null,starting:false,filter:0,grid:false,timer:0,flash:false,torch:false,counting:0,lastTap:0,cv:null,cx:null,raf:0,boom:false,layout:false,slots:[],nameT:0};
+const CAM={stream:null,mode:"story",facing:"user",rec:null,chunks:[],tick:0,t0:0,secs:0,thumb:"",ov:null,starting:false,filter:0,grid:false,timer:0,flash:false,torch:false,counting:0,lastTap:0,cv:null,cx:null,raf:0,boom:false,layout:false,slots:[],nameT:0};
 const ICON={
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -52,7 +52,7 @@ function filterChips(sel,cb){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 ICON.bolt='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L5 13.5h6L10 22l9-12h-6z"/></svg>';
 ICON.boltOff='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 2L5 13.5h6L10 22l4-5.4M17 12l2-2h-5l1.5-3"/><path d="M3 3l18 18"/></svg>';
-ICON.gear='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>';
+ICON.gear='<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10.2 2h3.6l.6 2.500 1.800.800 2.200-1.400 2.500 2.500-1.400 2.200.8 1.800 2.500.6v3.600l-2.500.6-.8 1.800 1.400 2.200-2.500 2.500-2.200-1.400-1.800.8-.6 2.500h-3.600l-.6-2.500-1.800-.8-2.200 1.400-2.500-2.500 1.400-2.200-.8-1.800L2 13.800v-3.600l2.500-.6.8-1.800-1.400-2.200 2.500-2.500 2.200 1.400 1.800-.8zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg>';
 ICON.aa='<svg viewBox="0 0 40 24" fill="currentColor"><text x="0" y="20" font-size="22" font-weight="700" font-family="Inter,system-ui,sans-serif">Aa</text></svg>';
 ICON.boom='<svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M14 12c-2-3.5-4.2-5-6.5-5a5 5 0 0 0 0 10c2.3 0 4.5-1.500 6.500-5zm0 0c2 3.5 4.200 5 6.500 5a5 5 0 0 0 0-10c-2.300 0-4.500 1.500-6.500 5z"/></svg>';
 ICON.layout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M11 3v18M11 12h10"/></svg>';
@@ -163,7 +163,9 @@ async function camMakeThumb(file){
 }
 async function camGetStream(){
   const portrait=innerHeight>=innerWidth,base={facingMode:{ideal:CAM.facing}};
-  const tries=[{...base,width:{ideal:portrait?1080:1920},height:{ideal:portrait?1920:1080}},base];
+  const W=portrait?1080:1440,H=portrait?1440:1080;
+  /* 4:3 uses the whole sensor (widest view). 9:16 formats are a tight crop that looks zoomed in on iPhone. */
+  const tries=[{...base,width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:W/H}},{...base,aspectRatio:{ideal:W/H}},base];
   let lastErr;
   for(const video of tries){
     try{return await navigator.mediaDevices.getUserMedia({video,audio:true})}
@@ -194,7 +196,10 @@ async function camStart(){
     CAM.cv.style.setProperty("filter",fCss(FILTERS[CAM.filter]));
     try{await v.play()}catch(_){}
     CAM.flash=false;CAM.torch=false;
-    try{const tr=s.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};CAM.torch=!!caps.torch}catch(_){}
+    try{
+      const tr=s.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};CAM.torch=!!caps.torch;
+      if(caps.zoom&&typeof caps.zoom.min==="number")await tr.applyConstraints({advanced:[{zoom:caps.zoom.min}]}).catch(()=>{});
+    }catch(_){}
     $q("#igCamFlash",CAM.ov).innerHTML=ICON.boltOff;
     if(!CAM.raf)CAM.raf=requestAnimationFrame(camLoop);
   }finally{CAM.starting=false}

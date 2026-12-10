@@ -22,7 +22,7 @@
 .igCam{position:fixed;inset:0;z-index:2147483000;background:#0b0912;color:#fff;display:flex;flex-direction:column;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .igCam[hidden]{display:none!important}
-.igCamView{position:relative;flex:1 1 auto;min-height:0;margin:0;border-radius:28px;overflow:hidden;background:#000}
+.igCamView{position:relative;flex:1 1 auto;min-height:0;margin:0;border-radius:22px;overflow:hidden;background:#000}
 .igCamView video{position:absolute;left:0;top:0;width:2px!important;height:2px!important;opacity:.01;pointer-events:none}
 .igCamView canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .igCamView canvas.mirror{transform:scaleX(-1)}
@@ -36,7 +36,7 @@
 .igCamTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px}
 .igCamTopMid{display:flex;align-items:center;justify-content:center}
 .igCamBtn{width:44px;height:44px;border-radius:50%;border:0;background:#0000;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;position:relative}
-.igCamBtn svg{width:30px;height:30px;filter:drop-shadow(0 1px 3px #0008)}
+.igCamBtn svg{width:28px;height:28px;filter:drop-shadow(0 1px 3px #0008)}
 .igCamBtn[hidden]{display:none}
 .igCamTimer{background:#ff2d55;color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
 .igCamTimer[hidden]{display:none}
@@ -49,39 +49,37 @@
 .igSeg button{border:0;background:none;color:#fff;font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px;cursor:pointer}
 .igSeg button.on{background:#fff;color:#000}
 .igCamLayoutPill{position:absolute;top:66px;left:50%;transform:translateX(-50%);background:#0009;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13px}
-.igCamTools{position:absolute;left:14px;top:50%;transform:translateY(-8%);display:flex;flex-direction:column;gap:14px;align-items:flex-start}
-.igCamTools button{display:flex;align-items:center;gap:16px;border:0;background:none;color:#fff;cursor:pointer;padding:4px 0;font-weight:700;font-size:20px;text-shadow:0 1px 6px #0009}
-.igCamTools button svg{width:34px;height:28px;flex:none;filter:drop-shadow(0 1px 4px #0009)}
+.igCamTools{position:absolute;left:18px;bottom:150px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.igCamTools button{display:flex;align-items:center;gap:18px;border:0;background:none;color:#fff;cursor:pointer;padding:0;height:38px;font-weight:600;font-size:15px;letter-spacing:.01em;text-shadow:0 1px 6px #0009}
+.igCamTools button svg{width:26px;height:24px;flex:none;margin:0 4px;filter:drop-shadow(0 1px 4px #0009)}
 .igCamTools button span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}
-.igCamTools button em{font-style:normal;font-size:10px;font-weight:800;background:#ffffff55;border-radius:5px;padding:1px 6px;margin-bottom:2px;letter-spacing:.04em}
-.igCamTools button.on svg{color:#ff8fc0}
-.igCamTools .igCamMore{padding-left:3px}
-.igCamTools .igCamMore svg{width:30px;height:24px}
+.igCamTools button em{font-style:normal;font-size:8px;font-weight:800;background:#ffffff55;border-radius:4px;padding:1px 5px;margin-bottom:1px;letter-spacing:.05em}
+.igCamTools .igCamMore svg{width:26px;height:22px}
 .igCamTools.collapsed button:not(.igCamMore) span{display:none}
-.igCamFxName{position:absolute;left:0;right:0;bottom:136px;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 6px #000;opacity:0;transition:opacity .2s;pointer-events:none}
+.igCamFxName{position:absolute;left:0;right:0;bottom:116px;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 6px #000;opacity:0;transition:opacity .2s;pointer-events:none}
 .igCamFxName.show{opacity:1}
-.igCamCapture{position:absolute;left:0;right:0;bottom:18px;height:96px}
-.igCamShutter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80px;height:80px;border-radius:50%;border:4px solid #fff;background:#0000;padding:4px;cursor:pointer;
+.igCamCapture{position:absolute;left:0;right:0;bottom:14px;height:88px}
+.igCamShutter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:3px solid #fff;background:#0000;padding:4px;cursor:pointer;
   touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .igCamShutter span{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:all .15s}
 .igCamShutter:active{transform:translate(-50%,-50%) scale(.94)}
 .igCam.recording .igCamShutter{border-color:#ff2d55;transform:translate(-50%,-50%) scale(1.12)}
 .igCam.recording .igCamShutter span{background:#ff2d55;border-radius:22%;transform:scale(.55)}
-.igCamFx{position:absolute;left:calc(50% + 62px);right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:14px;overflow-x:auto;padding:6px 14px 6px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.igCamFx{position:absolute;left:calc(50% + 58px);right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:22px;overflow-x:auto;padding:6px 14px 6px 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .igCamFx::-webkit-scrollbar{display:none}
 .igCamFx.hide{display:none}
-.igCamFx button{flex:0 0 auto;width:58px;height:58px;border-radius:50%;padding:0;border:2.5px solid #ffffff66;background:#000;overflow:hidden;cursor:pointer}
+.igCamFx button{flex:0 0 auto;width:48px;height:48px;border-radius:50%;padding:0;border:2px solid #ffffff55;background:#000;overflow:hidden;cursor:pointer}
 .igCamFx button i{display:block;width:100%;height:100%}
 .igCamFx button.on{border-color:#fff;box-shadow:0 0 0 2px #0008}
-.igCamBar{flex:0 0 auto;height:calc(86px + env(safe-area-inset-bottom,0px));padding:0 14px env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:60px 1fr 60px;align-items:center}
-.igCamLib{justify-self:start;width:50px;height:50px;border-radius:12px;border:2px solid #fff;background:#2a2733 center/cover no-repeat;display:grid;place-items:center;padding:0;color:#fff;overflow:hidden;cursor:pointer}
-.igCamLib svg{width:24px;height:24px;opacity:.9}
+.igCamBar{flex:0 0 auto;height:calc(66px + env(safe-area-inset-bottom,0px));padding:0 16px env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
+.igCamLib{justify-self:start;width:36px;height:36px;border-radius:9px;border:2px solid #fff;background:#2a2733 center/cover no-repeat;display:grid;place-items:center;padding:0;color:#fff;overflow:hidden;cursor:pointer}
+.igCamLib svg{width:20px;height:20px;opacity:.9}
 .igCamLib.hasThumb svg{display:none}
-.igCamFlipBtn{justify-self:end;width:56px;height:56px;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
-.igCamFlipBtn svg{width:30px;height:30px}
-.igCamModes{display:flex;gap:26px;justify-content:center}
-.igCamModes button{background:none;border:0;color:#fff;opacity:.55;font-weight:700;font-size:17px;letter-spacing:.1em;padding:8px 4px;cursor:pointer}
-.igCamModes button.on{opacity:1;font-weight:800}
+.igCamFlipBtn{justify-self:end;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.igCamFlipBtn svg{width:26px;height:26px}
+.igCamModes{display:flex;gap:22px;justify-content:center}
+.igCamModes button{background:none;border:0;color:#fff;opacity:.6;font-weight:500;font-size:15px;letter-spacing:.08em;padding:8px 2px;cursor:pointer}
+.igCamModes button.on{opacity:1;font-weight:700}
 .igCam.recording .igCamTools,.igCam.recording .igCamFx,.igCam.recording .igCamBar,.igCam.recording .igCamSettingsBtn,.igCam.recording #igCamSettingsBtn,.igCam.recording #igCamFxName{visibility:hidden}
 body.igCamOpen{overflow:hidden}
 
