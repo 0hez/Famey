@@ -753,7 +753,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)bubDraw()}
 function igGroup(rest){
   const out=[],map=new Map();
   for(const n of rest){
-    const kind=n.type==="like"&&n.postId?"like":n.type==="follow"?"follow":"single";
+    const kind=n.type==="like"&&n.postId?"like":"single";   /* every follower gets its own row */
     if(kind==="single"){out.push({kind,items:[n]});continue}
     const key=kind+"|"+(kind==="like"?n.postId:"")+"|"+notifBucket(n.createdAt);
     let g=map.get(key);if(!g){g={kind,items:[]};map.set(key,g);out.push(g)}
@@ -854,11 +854,16 @@ const pick=(r,a)=>a[Math.floor(r()*a.length)];
 function vbName(r){const f=pick(r,FIRST),l=pick(r,LAST),w=pick(r,WORDS),n=Math.floor(r()*99);
   return pick(r,[`${f}.${l}`,`${f}_${w}`,`${f}${l}${n}`,`its${f}`,`${f}.${w}${n}`,`${f}x${l}`,`${l}.${f}`,`the${f}${w}`])}
 const AVC={};
-function vbAvatar(name){if(AVC[name])return AVC[name];let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))|0;const r=rng(h),a=Math.floor(r()*360),b=(a+40+Math.floor(r()*120))%360;
+const PICS=["dog","cat","beach","city","car","mountains","sunset","puppy","kitten","ocean"];
+function vbAvatar(name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;
+  return `https://loremflickr.com/150/150/${PICS[h%PICS.length]}?lock=${h%100000}`}
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&/loremflickr/.test(t.src)){t.src=vbFallback(t.src)}},true);
+function vbFallback(name){if(AVC[name])return AVC[name];let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))|0;const r=rng(h),a=Math.floor(r()*360),b=(a+40+Math.floor(r()*120))%360;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},80%,62%)"/><stop offset="1" stop-color="hsl(${b},70%,42%)"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><text x="32" y="42" font-size="28" text-anchor="middle">${pick(r,EMO)}</text></svg>`;
   return AVC[name]="data:image/svg+xml,"+encodeURIComponent(svg)}
 const vbKey=()=>"bsViral:"+igUid();
-function vbState(){try{return JSON.parse(localStorage.getItem(vbKey())||"null")}catch(_){return null}}
+let vbRaw=null,vbObj=null;   /* only re-read the saved data when it changed: avatars ask for it a lot */
+function vbState(){try{const raw=localStorage.getItem(vbKey());if(raw!==vbRaw){vbRaw=raw;vbObj=JSON.parse(raw||"null")}return vbObj}catch(_){return null}}
 function vbSave(st){try{localStorage.setItem(vbKey(),JSON.stringify(st))}catch(_){}}
 const vbOn=()=>{const st=vbState();return !!(st&&st.on)};
 /* famous-account growth: fast at first, then keeps climbing */
@@ -867,15 +872,16 @@ function vbMyPosts(){try{if(typeof postIndex==="undefined")return[];const me=igU
   return [...postIndex.values()].filter(p=>{const a=p&&(p.username||p.author||p.user||p.owner||p.userId||(p.authorUser&&p.authorUser.username));return a&&String(typeof a==="object"?(a.username||a.id):a).toLowerCase()===me}).map(p=>String(p.id||p._id||p.postId)).filter(Boolean)}catch(_){return[]}}
 function vbTick(){
   const st=vbState();if(!st||!st.on||!igUid())return;
+  vbLoadMine(st);
   const now=Date.now(),r=rng(now&0x7fffffff),mins=(now-st.start)/60000,lastMins=(st.last-st.start)/60000;
   const newF=Math.max(0,vbFollowers(mins)-vbFollowers(lastMins));st.fol=vbFollowers(mins);
-  const posts=vbMyPosts(),ev=[];
+  const posts=st.posts=[...new Set([...(st.posts||[]),...vbMyPosts()])].filter(id=>!DEL.has(id)),ev=[];
   const emit=(type,at,extra)=>ev.push({id:"bot-"+at+"-"+Math.floor(r()*1e9),bot:true,type,from:vbName(r),createdAt:new Date(at).toISOString(),read:false,...extra});
   const span=Math.max(1,now-st.last),gap=span>120000;   /* coming back after a while: spread a burst over the time you were away */
   const nF=Math.min(newF,gap?14:3);for(let i=0;i<nF;i++)emit("follow",now-Math.floor(r()*span));
   if(posts.length){const nL=Math.min(gap?18:3,Math.round(newF*1.6*r()));for(let i=0;i<nL;i++)emit("like",now-Math.floor(r()*span),{postId:pick(r,posts)});
     const nC=Math.min(gap?6:1,r()<.35||gap?Math.ceil(nL/5):0);for(let i=0;i<nC;i++)emit("comment",now-Math.floor(r()*span),{postId:pick(r,posts),text:pick(r,CMT)})}
-  st.last=now;st.ev=[...ev,...(st.ev||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,150);vbSave(st);
+  vbAddTally(st,ev);st.last=now;st.ev=[...ev,...(st.ev||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,1000);vbSave(st);
   if(ev.length){VB.dirty=true;vbPaint()}
   vbCount();
 }
@@ -931,14 +937,65 @@ function vbInjectSetting(){
       ||[...document.querySelectorAll("#settings,#settingsView,[data-view-root='settings'],[id*='settings' i]:not(button),[class*='settingsPage' i],[class*='settingsView' i]")].find(x=>x.getBoundingClientRect().height>100);
     if(h)placeRow(h,vbRow("bsViralRow"));
   }
-  /* Edit profile screen (the screen's title, not the "Edit profile" button) */
-  if(!document.getElementById("bsViralRowEP")){
-    const h=titles().find(x=>/^\s*edit\s*profile\s*$/i.test(x.textContent))
-      ||[...document.querySelectorAll("#editProfile,#editProfileView,[id*='editProfile' i]:not(button),[class*='editProfile' i]:not(button)")].find(x=>x.getBoundingClientRect().height>100);
-    if(h)placeRow(h,vbRow("bsViralRowEP"));
+  /* Edit profile: sit with the other settings, just above Submit and Log out */
+  const spot=document.getElementById("editError");
+  if(spot){
+    let row=document.getElementById("bsViralRowEP");
+    if(!row){row=vbRow("bsViralRowEP");spot.parentElement.insertBefore(row,spot)}
+    const sw=row.querySelector(".bsSw"),on=vbOn();sw.classList.toggle("on",on);sw.setAttribute("aria-pressed",on);
   }
 }
 let vsT=0;new MutationObserver(()=>{clearTimeout(vsT);vsT=setTimeout(vbInjectSetting,250)}).observe(document.documentElement,{subtree:true,childList:true});
+/* ---------- show the bot likes + comments on the posts themselves ---------- */
+function vbAddTally(st,ev){
+  if(!st.tally){st.tally={};ev=[...ev,...(st.ev||[])]}
+  for(const e of ev){if(!e.postId)continue;const t=st.tally[e.postId]||(st.tally[e.postId]={l:0,n:0,c:[]});
+    if(e.type==="like")t.l++;
+    if(e.type==="comment"){t.n++;t.c=[...t.c,{id:e.id,username:e.from,text:e.text,createdAt:e.createdAt}].sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).slice(-150)}}
+}
+let vbAsked="";
+function vbLoadMine(st){const me=igUid();if(vbAsked===me||vbMyPosts().length)return;vbAsked=me;
+  getJSON("/.netlify/functions/posts?user="+encodeURIComponent(me)).then(d=>rememberPosts(d.posts)).catch(()=>{vbAsked=""})}
+const BOTS=new Set();
+/* my posts use this device's numbers; everyone else's use what the server sent */
+const vbT=(id,post)=>{const p=post||postIndex.get(String(id));let t=null;
+  if(!p||String(p.username||"").toLowerCase()===igUid()){const st=vbState();if(st){if(!st.tally){vbAddTally(st,[]);vbSave(st)}t=st.tally[String(id)]||null}}
+  t=t||(p&&p.viral)||null;if(t)t.c.forEach(c=>BOTS.add(c.username));return t};
+const vbBot=name=>BOTS.has(String(name||""));
+/* add the bot comments only while the app is drawing, so the real post data is never changed */
+function vbWith(id,fn){const p=postIndex.get(String(id)),t=p&&vbT(id);if(!t||!t.c.length||p.__vb)return fn();
+  const had=p.comments,count=p.commentCount;
+  p.__vb=1;p.comments=[...(had||[]),...t.c].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+  p.commentCount=Math.max(count||0,(had||[]).length)+t.n;
+  try{return fn()}finally{p.comments=had;p.commentCount=count;delete p.__vb}}
+const oLiked=window.likedLine,oPost=window.postHTML,oList=window.renderCommentList,oSync=window.syncCommentCounts,oCm=window.commentHTML,oAv=window.avatarHTML;
+window.likedLine=p=>{const t=p&&vbT(p.id,p);return oLiked(t?{...p,likes:(p.likes||0)+t.l}:p)};
+window.postHTML=p=>vbWith(p.id,()=>oPost(p));
+window.renderCommentList=stick=>vbWith(cv.id,()=>oList(stick));
+window.syncCommentCounts=id=>vbWith(id,()=>oSync(id));
+window.avatarHTML=(u,cls="avatar")=>typeof u==="string"&&vbBot(u)?`<img class="${cls}" src="${vbAvatar(u)}" alt="">`:oAv(u,cls);
+window.commentHTML=(c,state,isReply)=>{const h=oCm(c,state,isReply);if(!String(c.id).startsWith("bot-"))return h;
+  const d=document.createElement("div");d.innerHTML=h;d.querySelectorAll(".cmActions,.cmLike").forEach(x=>x.remove());return d.innerHTML};
+/* keep whatever is already on screen up to date */
+function vbPosts(){
+  document.querySelectorAll("[data-id]").forEach(root=>{
+    const id=root.dataset.id,t=vbT(id),p=postIndex.get(id);if(!t||!p)return;
+    const key=t.l+":"+t.n+":"+(p.likes||0);if(root.dataset.vb===key)return;root.dataset.vb=key;
+    const row=root.querySelector(".likeRow");if(row)row.innerHTML=likedLine(p);
+    const mini=root.querySelector(".likeRowMini");if(mini)mini.textContent=compact((p.likes||0)+t.l);
+    window.syncCommentCounts(id);
+    if(String(cv.id)===id)window.renderCommentList(false);
+  });
+}
+setInterval(vbPosts,1000);
+/* send my numbers to the server so everyone can see them */
+let vbSent="";
+function vbPush(){const st=vbState(),me=igUid();if(!st||!me)return;
+  const data={fol:st.fol||0,tally:Object.fromEntries(Object.entries(st.tally||{}).slice(-60).map(([k,t])=>[k,{...t,c:t.c.slice(-20)}]))},key=me+JSON.stringify(data);if(key===vbSent)return;vbSent=key;
+  postsApi({action:"viralSync",...data}).catch(()=>{vbSent=""})}
+setInterval(vbPush,10000);
+const oHead=window.profileHeader;
+window.profileHeader=(u,own)=>oHead(u.viralFollowers&&(!own||!vbState())?{...u,followerCount:(u.followerCount??(u.followers||[]).length)+u.viralFollowers}:u,own);
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
 })();
 

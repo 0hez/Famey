@@ -338,3 +338,8 @@ body.igCamOpen{overflow:hidden}
 .bsViralRow small{display:block;margin-top:3px;font-size:13px;line-height:1.35;opacity:.7;white-space:normal}
 .bsViralRow>div{flex:1;min-width:0;text-align:left}
 .bsViralRow .bsSw{flex:0 0 auto}
+
+/* edit profile: always able to scroll down to Submit */
+#editProfileModal .editBox{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#editProfileModal .editBox>*{flex-shrink:0}
+#bsViralRowEP{margin:12px 0!important;width:100%}
