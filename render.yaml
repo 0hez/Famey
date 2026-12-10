@@ -2,7 +2,7 @@ services:
   - type: web
     name: creatorhub
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
@@ -21,4 +21,4 @@ services:
 
 databases:
   - name: creatorhub-db
-    plan: basic-256mb
+    plan: free
