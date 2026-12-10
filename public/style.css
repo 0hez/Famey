@@ -1,0 +1,2051 @@
+/* =====================================================================
+   CreatorHub v25 — "Aurora" theme (Instagram-inspired layout)
+   ===================================================================== */
+:root{
+  --bg:#0b0912;--bg2:#100d1a;--panel:#15121f;--panel2:#1c1829;--line:#2a2540;--line2:#383052;
+  --text:#f6f3ff;--muted:#a19bb8;--dim:#6f6888;
+  --a1:#ff7a45;--a2:#ff3d8b;--a3:#a64dff;--a4:#3ad1ff;
+  --grad:linear-gradient(115deg,var(--a1),var(--a2) 35%,var(--a3) 70%,var(--a4));
+  --gold:#ffcf3d;--live:#ff2d55;--ok:#2ee6a6;
+  --radius:14px;--side:244px;
+  --shadow:0 18px 60px #0009;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--text);font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);overscroll-behavior-x:none}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 15% 10%,#ff3d8b1c,transparent 70%),radial-gradient(35% 30% at 85% 15%,#3ad1ff16,transparent 70%),radial-gradient(45% 40% at 60% 95%,#a64dff1a,transparent 70%);animation:aurora 22s ease-in-out infinite alternate}
+@keyframes aurora{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(-3%,2%) rotate(3deg)}100%{transform:translate(2%,-2%) rotate(-2deg)}}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0;transition:transform .15s,background .2s,color .2s,opacity .2s}
+button:active{transform:scale(.96)}button:disabled{opacity:.55;cursor:default}
+a{color:inherit}
+.hidden{display:none!important}.muted{color:var(--muted)}.center{text-align:center}.pad{padding:16px}.spacer{flex:1}
+small{color:var(--muted);font-size:12px}
+.ic{width:24px;height:24px;flex:none;display:block}
+
+/* ---------- animated text ---------- */
+.shineText,.pageTitle,.logoText,.authLogo{background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3),var(--a4),var(--a2),var(--a1));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:300% 0}}
+.rainbowName{font-weight:800;background:linear-gradient(90deg,#ff3b30,#ff9f0a,#ffd60a,#34c759,#00c7be,#0a84ff,#5e5ce6,#bf5af2,#ff375f,#ff3b30);background-size:500% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kervoRainbow 3.8s linear infinite}
+@keyframes kervoRainbow{to{background-position:500% 50%}}
+ .customName{font-weight:700}
+.animName{font-weight:800;-webkit-background-clip:text;background-clip:text;color:transparent;background-repeat:repeat}
+/* 5 animated styles: each uses its own rare palette + motion; durations match NAME_ANIMS so every user stays in sync */
+.animName.anim-aurora{background-image:linear-gradient(90deg,#00f5a0,#00d9f5,#7b61ff,#e040fb,#00d9f5,#00f5a0);background-size:300% 100%;animation:ncAurora 8s linear infinite}
+@keyframes ncAurora{to{background-position:300% 0}}
+.animName.anim-ember{background-image:linear-gradient(90deg,#ff1744,#ff6d00,#ffc400,#ff6d00,#ff1744);background-size:250% 100%;animation:ncEmberShift 3s ease-in-out infinite alternate,ncEmberGlow 3s ease-in-out infinite alternate}
+@keyframes ncEmberShift{from{background-position:0 0}to{background-position:100% 0}}
+@keyframes ncEmberGlow{from{filter:drop-shadow(0 0 0 #ff174400)}to{filter:drop-shadow(0 0 6px #ff6d00aa)}}
+.animName.anim-nebula{background-image:linear-gradient(90deg,#ff2bd6,#7a3cff,#2bd4ff,#7a3cff,#ff2bd6);background-size:250% 100%;animation:ncNebula 9s linear infinite}
+@keyframes ncNebula{0%{background-position:0 0;filter:hue-rotate(0)}100%{background-position:250% 0;filter:hue-rotate(360deg)}}
+.animName.anim-glacier{background-image:linear-gradient(110deg,#5fb8ff 0%,#8fe3ff 38%,#ffffff 50%,#8fe3ff 62%,#5fb8ff 100%);background-size:260% 100%;animation:ncGlacier 2.8s linear infinite}
+@keyframes ncGlacier{from{background-position:130% 0}to{background-position:-130% 0}}
+.animName.anim-toxic{background-image:linear-gradient(90deg,#b6ff00,#39ff14,#eaff00,#39ff14,#b6ff00);background-size:200% 100%;animation:ncToxic 2.4s steps(12) infinite}
+@keyframes ncToxic{0%{background-position:0 0;filter:brightness(1)}50%{background-position:100% 0;filter:brightness(1.35) drop-shadow(0 0 5px #39ff1488)}100%{background-position:200% 0;filter:brightness(1)}}
+
+/* 10 more animated name styles. Pixel/em tiles that repeat seamlessly; the 5 marked fast loop in 1.2–1.8s.
+   Directions: Sunset/Plasma = top→bottom, Ocean/Inferno = bottom→top, Gold/Volt = left→right, Lava/Prism = right→left, Candy = diagonal ↘, Cyber = diagonal ↗ */
+@keyframes ncRight{from{background-position:0 0}to{background-position:var(--t) 0}}
+@keyframes ncLeft{from{background-position:0 0}to{background-position:calc(var(--t) * -1) 0}}
+@keyframes ncDown{from{background-position:0 0}to{background-position:0 var(--t)}}
+@keyframes ncUp{from{background-position:0 0}to{background-position:0 calc(var(--t) * -1)}}
+@keyframes ncDiagDR{from{background-position:0 0}to{background-position:var(--t) var(--t)}}
+@keyframes ncDiagUR{from{background-position:0 0}to{background-position:var(--t) calc(var(--t) * -1)}}
+.animName.anim-sunset{--t:1.8em;background-image:linear-gradient(180deg,#ff512f,#f09819,#ff0080,#7928ca,#ff512f);background-size:100% var(--t);animation:ncDown 5s linear infinite}
+.animName.anim-ocean{--t:1.8em;background-image:linear-gradient(0deg,#00c6ff,#0072ff,#00f5d4,#0072ff,#00c6ff);background-size:100% var(--t);animation:ncUp 4.5s linear infinite}
+.animName.anim-candy{--t:160px;background-image:linear-gradient(45deg,#ff9ad5,#c3a6ff,#8ff0d0,#ff9ad5,#c3a6ff,#8ff0d0,#ff9ad5);background-size:var(--t) var(--t);animation:ncDiagDR 5.5s linear infinite}
+.animName.anim-lava{--t:220px;background-image:linear-gradient(90deg,#ff0844,#ff5e00,#ffb199,#ff0844);background-size:var(--t) 100%;animation:ncLeft 6s linear infinite}
+.animName.anim-gold{--t:200px;background-image:linear-gradient(90deg,#ffd700,#ffb300,#fff3b0,#ffb300,#ffd700);background-size:var(--t) 100%;animation:ncRight 4s linear infinite}
+.animName.anim-volt{--t:140px;background-image:linear-gradient(90deg,#fff200,#00e5ff,#fff200);background-size:var(--t) 100%;animation:ncRight 2.4s linear infinite}
+.animName.anim-plasma{--t:1.6em;background-image:linear-gradient(180deg,#ff00e6,#3d5afe,#00e5ff,#3d5afe,#ff00e6);background-size:100% var(--t);animation:ncDown 3s linear infinite}
+.animName.anim-inferno{--t:1.6em;background-image:linear-gradient(0deg,#ff1a1a,#ff7a00,#ffe600,#ff7a00,#ff1a1a);background-size:100% var(--t);animation:ncUp 2.8s linear infinite}
+.animName.anim-cyber{--t:120px;background-image:linear-gradient(45deg,#ff2d95,#00f0ff,#8a2be2,#ff2d95,#00f0ff,#8a2be2,#ff2d95);background-size:var(--t) var(--t);animation:ncDiagUR 3.6s linear infinite}
+.animName.anim-prism{--t:200px;background-image:linear-gradient(90deg,#ffb3d9,#b3e0ff,#b8ffd9,#fff2b3,#e0b3ff,#ffb3d9);background-size:var(--t) 100%;animation:ncLeft 3.2s linear infinite}
+
+/* ---- 10 rare fast styles (Halloween / neon). "Jump" ones snap between hard colour stops at irregular moments. ---- */
+@keyframes ncHue{to{filter:hue-rotate(360deg) saturate(1.4)}}
+.animName.anim-pumpkin{--t:1.5em;background-image:linear-gradient(180deg,#ff6a00,#ffd000,#ff3d00,#7a00ff,#ff6a00);background-size:100% var(--t);animation:ncUp 2.6s linear infinite;filter:drop-shadow(0 0 4px #ff6a0099)}
+.animName.anim-witch{--t:170px;background-image:linear-gradient(90deg,#8a00ff,#39ff14,#ff00c8,#39ff14,#8a00ff);background-size:var(--t) 100%;animation:ncLeft 2.4s linear infinite}
+.animName.anim-blood{--t:1.4em;background-image:linear-gradient(0deg,#5a0000,#ff0033,#ff7a7a,#ff0033,#5a0000);background-size:100% var(--t);animation:ncDown 2.8s linear infinite;filter:drop-shadow(0 0 5px #ff003399)}
+.animName.anim-candyfire{--t:120px;background-image:linear-gradient(135deg,#ff00a8,#ff7a00,#ffe600,#ff00a8,#ff7a00,#ffe600,#ff00a8);background-size:var(--t) var(--t);animation:ncDiagDR 2.4s linear infinite,ncHue 7.2s linear infinite}
+.animName.anim-mermaid{--t:140px;background-image:linear-gradient(45deg,#00e5c3,#4f8bff,#ff5fd2,#00e5c3,#4f8bff,#ff5fd2,#00e5c3);background-size:var(--t) var(--t);animation:ncDiagUR 2.6s linear infinite}
+.animName.anim-dragon{--t:180px;background-image:linear-gradient(90deg,#00d26a,#ffd000,#ff3d00,#ffd000,#00d26a);background-size:var(--t) 100%;animation:ncRight 2.4s linear infinite;filter:drop-shadow(0 0 4px #ff3d0066)}
+.animName.anim-galaxy{--t:1.6em;background-image:linear-gradient(180deg,#1e3cff,#8a2be2,#ff4fd8,#8a2be2,#1e3cff);background-size:100% var(--t);animation:ncDown 2.8s linear infinite;filter:drop-shadow(0 0 5px #8a2be288)}
+.animName.anim-bubblegum{--t:120px;background-image:linear-gradient(135deg,#ff7ac8,#7af0ff,#fff27a,#ff7ac8,#7af0ff,#fff27a,#ff7ac8);background-size:var(--t) var(--t);animation:ncDiagDR 2.4s linear infinite}
+.nameColor-default{color:inherit}.nameColor-blue{color:#5cb8ff}.nameColor-pink{color:#ff79c0}.nameColor-green{color:#4cf0a8}.nameColor-purple{color:#c39bff}.nameColor-orange{color:#ffaa5c}
+.notifQuote{display:block;margin:3px 0 1px;padding:6px 10px;border-left:3px solid var(--a2);background:#ffffff0d;border-radius:0 10px 10px 0;color:var(--text,#fff);font-size:13.5px;line-height:1.35;word-break:break-word}
+.userTag{display:inline-flex;align-items:center;gap:4px;font-weight:700;min-width:0;vertical-align:middle}
+.userTag>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- gold verified check ---------- */
+.vBadge{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 3px #ffcf3d66);animation:goldGlow 3.2s ease-in-out infinite}
+.vBadge.lg{width:21px;height:21px}
+@keyframes goldGlow{0%,100%{filter:drop-shadow(0 0 2px #ffcf3d55) brightness(1)}50%{filter:drop-shadow(0 0 6px #ffcf3dcc) brightness(1.15)}}
+.founderStar{font-size:.8em;color:var(--gold);text-shadow:0 0 8px #ffcf3d99;line-height:1}
+
+/* ---------- buttons ---------- */
+.btnGradient,.btnSoft,.btnDanger,.btnLive,.btnGhost{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:8px 16px;min-height:36px;font-weight:700;font-size:14px;white-space:nowrap}
+.btnGradient{background:var(--grad);background-size:200% 100%;color:#fff;box-shadow:0 6px 22px #ff3d8b33;animation:flowBtn 5s ease infinite}
+.btnGradient:hover{filter:brightness(1.1)}
+@keyframes flowBtn{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.btnGradient.done,.btnSoft{background:var(--panel2);color:var(--text);border:1px solid var(--line2);box-shadow:none;animation:none}
+.btnSoft:hover{background:#262038}
+.btnSoft .ic,.btnGradient .ic{width:18px;height:18px}
+.btnSoft.iconOnly{padding:8px}
+.btnGhost{border:1px solid var(--line2)}
+.btnDanger{background:#2a1220;color:#ff6b8f;border:1px solid #4d1f33}
+.btnLive{background:linear-gradient(120deg,#ff2d55,#ff7a45);color:#fff;box-shadow:0 8px 26px #ff2d5544}
+.full{width:100%;margin-top:10px}
+.sm{min-height:30px;padding:5px 12px;font-size:13px}
+.linkBtn{color:#ff6fa5;font-weight:700;font-size:14px}.linkBtn:hover{color:#fff}
+.iconBtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--text)}
+.iconBtn:hover{background:#ffffff0d}
+.textButton{display:block;margin:8px auto 0;color:var(--muted)}.textButton b{color:#ff6fa5}
+
+/* ---------- sidebar (desktop) ---------- */
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);padding:22px 12px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:#0b0912e6;backdrop-filter:blur(20px);z-index:40}
+.logo{display:flex;align-items:center;padding:10px 12px 26px}
+.logoText{font-family:"Dancing Script","Grand Hotel",cursive;font-size:32px;line-height:1;padding-right:6px}
+.logoMark{display:none;width:34px;height:34px;border-radius:11px;background:var(--grad);background-size:200%;animation:flowBtn 5s infinite;color:#fff;font-weight:800;place-items:center;font-size:18px}
+.sideNav{display:flex;flex-direction:column;gap:4px;flex:1}
+.sideNav button{display:flex;align-items:center;gap:16px;padding:12px;border-radius:12px;font-size:15px;color:var(--text);text-align:left}
+.sideNav button:hover{background:#ffffff0b}
+.sideNav button:hover .ic{transform:scale(1.08)}
+.sideNav .ic{transition:transform .2s}
+.sideNav button.active{font-weight:800;background:#ffffff08}
+.sideNav button.active .ic{stroke-width:2.6}
+.navLive .ic{color:var(--live)}
+.navIcon{position:relative;display:inline-flex}
+.navDot{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 0 2px var(--bg);animation:pulse 1.8s infinite}
+.navBadge{position:absolute;top:-7px;right:-9px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--live);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg);animation:bounceIn .4s}
+@keyframes pulse{0%{box-shadow:0 0 0 2px var(--bg),0 0 0 2px #ff2d5588}70%{box-shadow:0 0 0 2px var(--bg),0 0 0 9px #ff2d5500}100%{box-shadow:0 0 0 2px var(--bg),0 0 0 2px #ff2d5500}}
+@keyframes bounceIn{0%{transform:scale(0)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.sideAccount{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.sideMe,.sideLogout{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;text-align:left;min-width:0}
+.sideMe:hover,.sideLogout:hover{background:#ffffff0b}
+.sideLogout{color:var(--muted);font-size:14px}.sideLogout .ic{width:20px;height:20px}
+.mobileTop,.tabBar{display:none}
+
+/* ---------- main ---------- */
+main{margin-left:var(--side);padding:24px 20px 90px;min-height:100vh}
+section{max-width:935px;margin:0 auto;animation:viewIn .35s ease}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pageTitle{font-size:26px;font-weight:800;margin:6px 0 18px;display:inline-block}
+.feedLayout{display:flex;justify-content:center;gap:56px}
+.feedColumn{width:100%;max-width:470px;min-width:0}
+.rightRail{width:320px;flex:none;padding-top:18px;position:sticky;top:0;align-self:flex-start}
+.suggestStrip{display:none}
+
+/* ---------- avatars ---------- */
+.avatar,.miniAvatar,.storyAvatar,.profileAvatarImg,.messageAvatar,.notifAvatar,.commentAvatar,.chatAvatar,.railAvatar,.suggestAvatar,.tabAvatar,.editAvatar,.storyHeadAvatar,.liveCircleAvatar,.callAvatar{border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;overflow:hidden;font-weight:800;color:#fff}
+.avatarLetter{background:linear-gradient(135deg,hsl(var(--h,300) 80% 58%),hsl(calc(var(--h,300) + 60) 85% 50%))}
+.avatar{width:36px;height:36px;font-size:14px}.miniAvatar{width:32px;height:32px;font-size:13px}.tabAvatar{width:26px;height:26px;font-size:11px}
+.railAvatar{width:48px;height:48px;font-size:18px}.messageAvatar{width:52px;height:52px;font-size:19px}.notifAvatar{width:44px;height:44px;font-size:16px}
+.commentAvatar,.chatAvatar{width:28px;height:28px;font-size:11px}.storyHeadAvatar{width:34px;height:34px}.suggestAvatar{width:72px;height:72px;font-size:26px;margin:0 auto 8px}
+.profileAvatarImg{width:150px;height:150px;font-size:52px}.editAvatar{width:76px;height:76px;font-size:28px}.callAvatar{width:46px;height:46px}
+.ringSmall{padding:2px;border-radius:50%;background:var(--grad);display:inline-grid}.ringSmall>*{border:2px solid var(--bg)}
+
+/* ---------- stories ---------- */
+.storyStrip{display:flex;gap:14px;overflow-x:auto;padding:8px 4px 14px;scrollbar-width:none;margin-bottom:6px}
+.storyStrip::-webkit-scrollbar{display:none}
+.storyCircle{position:relative;flex:0 0 74px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text)}
+.storyCircle>small{max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:12px}
+.storyBtn{border-radius:50%}
+.storyRing{position:relative;display:grid;place-items:center;width:70px;height:70px;border-radius:50%;padding:3px;isolation:isolate}
+.storyRing::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--a1),var(--a2),var(--a3),var(--a4),var(--a1));z-index:-1;animation:spin 4s linear infinite}
+.storyRing.seen::before{background:var(--line2);animation:none}
+.storyRing.none::before{background:transparent}
+.storyAvatar{width:62px;height:62px;border:3px solid var(--bg);font-size:22px}
+.storyAdd{position:absolute;right:4px;top:48px;width:22px;height:22px;border-radius:50%;background:var(--grad);color:#fff;font-weight:800;border:2px solid var(--bg);line-height:1;font-size:15px}
+.liveRingBtn::before{background:conic-gradient(var(--live),#ff7a45,var(--live))}
+.liveIconAvatar{background:#1a1222;color:var(--live)}.liveIconAvatar .ic{width:28px;height:28px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- live now ---------- */
+.liveNow:empty{display:none}
+.liveNow{margin:0 0 14px;padding:12px;border:1px solid #ff2d5533;border-radius:16px;background:linear-gradient(135deg,#ff2d5512,#a64dff10)}
+.liveNowHead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.livePill{display:inline-block;background:linear-gradient(120deg,#ff2d55,#ff5f7e);color:#fff;font-weight:800;font-size:10px;letter-spacing:1px;padding:3px 7px;border-radius:5px;animation:livePulse 1.6s ease-in-out infinite}
+.livePill.big{font-size:20px;padding:8px 16px;border-radius:10px}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 0 #ff2d5588}50%{box-shadow:0 0 0 7px #ff2d5500}}
+.liveCircleRow{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
+.liveCircleCard{position:relative;flex:0 0 84px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text)}
+.liveCircleRing{width:74px;height:74px;border-radius:50%;padding:3px;background:conic-gradient(var(--live),#ff7a45,var(--live));display:grid;place-items:center;animation:spin 3s linear infinite}
+.liveCircleAvatar{width:66px;height:66px;border:3px solid var(--bg);animation:spin 3s linear infinite reverse}
+.liveCircleCard strong{position:absolute;top:62px;background:var(--live);font-size:9px;padding:1px 5px;border-radius:4px;border:2px solid var(--bg)}
+.liveCircleLabel{font-size:12px;max-width:84px;margin-top:6px;display:flex;justify-content:center;min-width:0}.liveCircleLabel .userTag{max-width:100%;justify-content:center}.liveCircleCard small{font-size:10px}
+
+/* ---------- posts ---------- */
+.post{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px;animation:viewIn .4s ease both}
+.postHead{display:flex;align-items:center;gap:10px;padding:8px 2px}
+.userLink{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;color:inherit}
+.postUser{display:flex;flex-direction:column;min-width:0;font-size:14px}
+.postUser small{font-size:12px}
+.replayTag{color:var(--live);font-weight:800;letter-spacing:.5px}
+.mediaWrap{position:relative;border-radius:8px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.postMedia{display:block;width:100%;max-height:640px;object-fit:contain;background:#000;min-height:200px}
+.bigHeart{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+.bigHeart .ic{width:110px;height:110px;color:#fff;filter:drop-shadow(0 6px 24px #ff3d8bcc)}
+.bigHeart.pop{animation:bigHeart .9s ease forwards}
+@keyframes bigHeart{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1.2)}30%{transform:scale(.95)}45%{transform:scale(1.05)}80%{opacity:1}100%{opacity:0;transform:scale(1.1) translateY(-20px)}}
+.muteBtn{position:absolute;right:10px;bottom:10px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center}.muteBtn .ic{width:16px;height:16px}
+.postBody{padding:4px 2px}
+.actions{display:flex;align-items:center;margin:2px -8px}
+.actions .iconBtn .ic{width:25px;height:25px}
+.likeBtn.liked{color:var(--a2)}
+.likeBtn.bump{animation:bump .45s ease}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.saveBtn.isSaved{color:var(--gold)}
+.likeRow{font-size:14px;margin:2px 0}
+.likeLine b{font-weight:700}
+.caption{margin:4px 0;font-size:14px;line-height:1.5;word-break:break-word}
+.inlineUser{color:inherit;font-weight:700;margin-right:3px}
+.mention{color:#7fc4ff;font-weight:600}.hashtag{color:#c79bff}
+.viewComments{color:var(--muted);font-size:14px;margin:4px 0}
+.commentsPreview{font-size:14px;display:flex;flex-direction:column;gap:2px}
+.newComment{animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.commentComposer{display:flex;align-items:center;gap:8px;margin-top:8px}
+.commentComposer input{flex:1;background:transparent;border:0;outline:0;padding:6px 0;font-size:14px;min-width:0}
+.commentComposer input::placeholder{color:var(--dim)}
+.commentComposer button{color:#ff6fa5;font-weight:700;font-size:14px}
+.skeleton .skLine{height:12px;width:40%;border-radius:6px}.skMedia{height:420px;border-radius:8px}
+.shimmer{background:linear-gradient(90deg,var(--panel) 0,var(--panel2) 50%,var(--panel) 100%);background-size:200% 100%;animation:shim 1.3s infinite}
+@keyframes shim{to{background-position:-200% 0}}
+
+/* ---------- right rail / suggestions ---------- */
+.railMe,.railUser{display:flex;align-items:center;gap:12px;padding:6px 0}
+.railMe{margin-bottom:16px}
+.railMe b,.railUser b{display:block;font-size:14px}.railMe small,.railUser small{display:block}
+.railHead{display:flex;justify-content:space-between;margin:6px 0 10px;font-size:14px;font-weight:800}
+.railUser .linkBtn{font-size:13px}
+.railFoot{margin-top:28px;color:var(--dim);font-size:12px}
+.suggestRow{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.suggestCard{flex:0 0 150px;border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-align:center;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.suggestCard>button:first-child{display:flex;flex-direction:column;align-items:center;gap:2px;color:inherit}
+.suggestCard small{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:128px}
+
+/* ---------- explore / grid ---------- */
+.searchWrap{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:0 14px;margin-bottom:16px;border:1px solid transparent;transition:border-color .2s}
+.searchWrap:focus-within{border-color:var(--a3);box-shadow:0 0 0 3px #a64dff22}
+.searchWrap .ic{color:var(--muted);width:20px;height:20px}
+.search{flex:1;background:none;border:0;outline:0;padding:12px 0}
+.peopleList{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.person{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;text-align:left;width:100%}
+.person:hover{background:#ffffff0a}
+.person .avatar{width:44px;height:44px}
+.personInfo{display:flex;flex-direction:column;min-width:0}.personInfo small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid3,.exploreGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.exploreGrid{grid-auto-flow:dense}
+.tile{position:relative;aspect-ratio:1/1;overflow:hidden;background:var(--panel);display:block}
+.tile.big{grid-row:span 2;aspect-ratio:auto}
+.tile img,.tile video{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.tile:hover img,.tile:hover video{transform:scale(1.04)}
+.tileType{position:absolute;top:8px;right:8px;color:#fff;filter:drop-shadow(0 1px 3px #000)}.tileType .ic{width:20px;height:20px}
+.tileHover{position:absolute;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;gap:22px;opacity:0;transition:opacity .2s;color:#fff;font-weight:800}
+.tileHover b{display:flex;align-items:center;gap:6px}.tileHover .ic{width:20px;height:20px}
+.tile:hover .tileHover{opacity:1}
+
+/* ---------- reels ---------- */
+.reelsList{height:calc(100vh - 48px);overflow-y:auto;scroll-snap-type:y mandatory;max-width:420px;margin:0 auto;scrollbar-width:none;border-radius:16px}
+.reelsList::-webkit-scrollbar{display:none}
+.reel{position:relative;height:calc(100vh - 64px);margin-bottom:16px;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:#000}
+.reel video{width:100%;height:100%;object-fit:cover}
+.reelShade{position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,#000c);pointer-events:none}
+.reelInfo{position:absolute;left:14px;right:70px;bottom:18px;color:#fff;font-size:14px}.reelInfo p{margin:8px 0 0}
+.reelActions{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff}
+.reelActions button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.reelActions .ic{width:28px;height:28px;filter:drop-shadow(0 2px 4px #0008)}
+.reelCount{font-size:12px;font-weight:700;margin-top:-6px}
+
+/* ---------- profile ---------- */
+.profileHeader{display:flex;gap:44px;align-items:center;padding:6px 30px 14px}
+.profileAvatarBtn{border-radius:50%;flex:none}
+.profileRing{display:grid;place-items:center;border-radius:50%;padding:4px;position:relative;isolation:isolate}
+.hasStory .profileRing::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--a1),var(--a2),var(--a3),var(--a4),var(--a1));z-index:-1;animation:spin 5s linear infinite}
+.hasStory .profileAvatarImg{border:4px solid var(--bg)}
+.profileActions{display:flex;gap:8px;padding:6px 30px 18px}.profileActions .grow{flex:1;padding:9px 10px}
+.stats{flex:1;display:flex;justify-content:space-around;gap:10px;font-size:16px;text-align:center}.stats>*{display:flex;flex-direction:column;align-items:center;gap:2px}.stats i{font-style:normal;font-size:13px;opacity:.85}
+.stats button{color:inherit;font-size:16px}
+.stats b{font-weight:800}
+.profileBioBlock{font-size:14px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:0 30px 10px}
+.profileBioBlock p{margin:4px 0 0;white-space:pre-wrap}
+.roleTag{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,#ffcf3d22,#ff7a4522);color:var(--gold);border:1px solid #ffcf3d44}
+.privateMark{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.privateMark .ic{width:14px;height:14px}
+.profileTabs{display:flex;justify-content:center;gap:56px;border-top:1px solid var(--line)}
+.profileTabs button{display:flex;align-items:center;gap:6px;padding:16px 0;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-top:1px solid transparent;margin-top:-1px}
+.profileTabs button .ic{width:14px;height:14px}
+.profileTabs button.active{color:var(--text);border-top-color:var(--text)}
+
+/* ---------- notifications ---------- */
+#notifications{max-width:600px}
+.notifGroup{font-weight:800;font-size:16px;margin:18px 0 8px}
+.notification{display:flex;align-items:center;gap:12px;width:100%;padding:10px 8px;border-radius:12px;text-align:left;font-size:14px}
+.notification:hover{background:#ffffff08}
+.notification.unread{background:linear-gradient(90deg,#ff3d8b14,transparent)}
+.notification .userLink{align-items:center}
+.notification small{margin-left:4px}
+.notifIcon{margin-left:auto;color:var(--muted)}.notifIcon.like{color:var(--a2)}.notifIcon .ic{width:20px;height:20px}
+.requestActions{display:flex;gap:6px}
+
+/* ---------- messages ---------- */
+#messages{max-width:935px}
+.dmShell{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg2);height:calc(100vh - 48px);display:flex}
+.messageInbox{width:100%;overflow-y:auto}
+#messages.inThread .messageInbox{display:none}
+.inboxHead{padding:22px 20px 8px}.inboxHead h2{margin:0;font-size:20px}
+.inboxLabel{padding:8px 20px;font-weight:800}
+.messageRow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 20px;text-align:left}
+.messageRow:hover{background:#ffffff08}
+.messageRow>div:not(.messageAvatar){display:flex;flex-direction:column;min-width:0;flex:1}
+.messageRow>.messageAvatar,.messageRow>img.messageAvatar{width:52px;height:52px;min-width:52px;flex:none}
+.messageRow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.messageRow.unread small{color:var(--text);font-weight:700}
+.unreadDot{width:9px;height:9px;border-radius:50%;background:var(--a4);box-shadow:0 0 8px var(--a4)}
+.messageThread{flex:1;display:flex;flex-direction:column;min-width:0}
+.threadHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.threadPerson{display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-width:0}
+.threadPerson .messageAvatar{width:40px;height:40px}
+.threadCalls{display:flex;gap:2px}
+.messageList{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
+.messageBubble{max-width:70%;align-self:flex-start;background:var(--panel2);border-radius:20px;padding:9px 14px;word-break:break-word;font-size:14px}
+.messageBubble.fresh,.messageBubble[data-local-id^="local-"]{animation:fadeUp .25s ease}
+.messageBubble.mine{align-self:flex-end;background:linear-gradient(135deg,#a64dff,#ff3d8b);color:#fff}
+.messageBubble.media{padding:4px;background:transparent}
+.messageBubble small{display:block;font-size:10px;opacity:.7;margin-top:2px;color:inherit}
+.messageMedia{display:block;max-width:240px;max-height:320px;border-radius:16px}
+.messageComposer{display:flex;align-items:flex-end;gap:8px;margin:12px;padding:6px 6px 6px 12px;border:1px solid var(--line2);border-radius:24px}
+.messageComposer textarea{flex:1;background:none;border:0;outline:0;resize:none;padding:8px 0;max-height:120px;font-size:16px;line-height:1.3;-webkit-appearance:none;border-radius:0}
+.attachButton{display:grid;place-items:center;width:34px;height:34px;cursor:pointer;color:var(--muted)}.attachButton input{display:none}
+.sendMessageButton{color:#ff6fa5;font-weight:700;padding:8px 10px}
+
+/* ---------- modals ---------- */
+.modal{display:none;position:fixed;inset:0;background:#05040acc;backdrop-filter:blur(10px);z-index:100;place-items:center;padding:16px}
+.modal.show{display:grid;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.box{position:relative;width:min(460px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:20px;box-shadow:var(--shadow);animation:popIn .25s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes popIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.boxHead{display:flex;align-items:center;justify-content:space-between;margin:-8px -8px 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.boxHead b{font-size:16px}
+.modalX{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}.modalX:hover{background:#ffffff10}
+.modalClose{position:fixed;top:14px;right:16px;color:#fff;z-index:2}.modalClose .ic{width:30px;height:30px}
+.box input:not([type=checkbox]):not([type=file]),.box textarea,.box select{display:block;width:100%;margin:8px 0;background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:12px;outline:0;transition:border-color .2s,box-shadow .2s}
+.box input:focus,.box textarea:focus,.box select:focus{border-color:var(--a3);box-shadow:0 0 0 3px #a64dff26}
+.box textarea{resize:vertical;min-height:80px}
+.authError{color:#ff6b8f;font-size:13px;min-height:18px;margin:6px 0}
+.fieldLabel{display:block;font-size:13px;font-weight:700;margin-top:12px;color:var(--muted)}
+.hint{color:var(--dim);font-size:12px;margin:2px 0}
+.nativeMediaInput{display:none}
+.authbox{padding:36px 30px 24px;width:min(380px,100%)}
+.authLogo{font-family:"Grand Hotel",cursive;font-size:48px;text-align:center;margin-bottom:6px;display:block}
+.authDivider{display:flex;align-items:center;gap:14px;color:var(--dim);font-size:12px;font-weight:700;margin:12px 0}
+.authDivider::before,.authDivider::after{content:"";flex:1;height:1px;background:var(--line2)}
+.editTop{display:flex;align-items:center;gap:16px;padding:12px;border-radius:14px;background:var(--bg2)}
+.avatarChoose{cursor:pointer}.avatarChoose input{display:none}
+.privacyToggle,.livePermission{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:12px;border-radius:12px;background:var(--bg2);cursor:pointer}
+.privacyToggle span{display:flex;flex-direction:column}
+.livePermission span{display:flex;align-items:center;gap:10px;font-weight:600}.livePermission .ic{width:20px;height:20px}
+.switch{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line2);position:relative;cursor:pointer;transition:background .2s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch:checked{background:var(--grad)}.switch:checked::after{transform:translateX(18px)}
+.pwDetails{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--bg2)}.pwDetails summary{cursor:pointer;font-weight:700;font-size:14px}
+.postBox{width:min(820px,100%)}
+.postCreate{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.mediaPreview{aspect-ratio:1;border-radius:12px;background:var(--bg2);display:grid;place-items:center;overflow:hidden;position:relative;border:1px dashed var(--line2)}
+.mediaPreview img,.mediaPreview video{width:100%;height:100%;object-fit:contain;background:#000}
+.pickerEmpty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted)}.pickerEmpty .ic{width:56px;height:56px;color:var(--a3)}
+.mediaReplace{position:absolute;bottom:10px;right:10px;background:#000b;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
+.postCreateSide{display:flex;flex-direction:column}
+.mediaActionRow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.captionCount{align-self:flex-end}
+.sheetModal{place-items:end center}
+@media(min-width:701px){.sheetModal{place-items:center}}
+.sheet{width:min(420px,100%);max-height:80vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:18px;animation:popIn .22s ease}
+.sheetTitle{text-align:center;font-weight:800;padding:14px;border-bottom:1px solid var(--line)}
+.sheetList{display:flex;flex-direction:column}
+.sheetList button{padding:14px;border-bottom:1px solid var(--line);font-size:14px}
+.sheetList button:last-child{border-bottom:0}.sheetList button:hover{background:#ffffff08}
+.sheetList .danger{color:#ff4d6d;font-weight:800}
+.sheetPeople{padding:8px}
+.codes{background:var(--bg2);margin:0 16px 12px;padding:12px;border-radius:10px;font-size:15px;line-height:1.7;text-align:center;letter-spacing:1px}
+.detailComments{flex:1;overflow-y:auto;padding:12px 0;display:flex;flex-direction:column;gap:14px}
+.detailComment{display:flex;gap:10px;font-size:14px;animation:fadeUp .3s ease}
+.detailComment small{display:block;margin-top:2px}
+.detailTime{font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.spinner{width:30px;height:30px;margin:40px auto;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--a2);animation:spin .8s linear infinite}
+.empty{text-align:center;padding:48px 20px;border-radius:18px}
+.empty.compact{padding:32px 16px}
+.empty h2,.empty h3{margin:10px 0 6px}.empty p{margin:0 0 16px}
+.emptyIcon{width:76px;height:76px;margin:0 auto;border-radius:50%;border:2px solid var(--text);display:grid;place-items:center}.emptyIcon .ic{width:38px;height:38px}
+
+/* ---------- stories (composer + viewer) ---------- */
+.storyBox{width:min(420px,100%)}
+.storyComposerPreview{position:relative;aspect-ratio:9/14;max-height:52vh;border-radius:14px;background:var(--bg2);display:grid;place-items:center;overflow:hidden;margin-bottom:8px}
+.storyComposerPreview img,.storyComposerPreview video{width:100%;height:100%;object-fit:cover}
+.storyPlaceholder{color:var(--muted)}
+.storyTextOverlay,.storyPublishedText{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);max-width:86%;padding:8px 14px;border-radius:10px;background:#000a;color:#fff;font-weight:700;text-align:center;font-size:18px}
+.storyTextOverlay:empty{display:none}
+.storyViewerModal{background:#000e;padding:0}
+.storyViewerBox{position:relative;width:min(440px,100vw);height:min(800px,100dvh);background:#000;border-radius:12px;overflow:hidden}
+.storyViewerStage{position:relative;width:100%;height:100%;overflow:hidden;perspective:1100px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.storyScreen{position:absolute;inset:0;background:#000;backface-visibility:hidden}
+.storyScreen>img,.storyScreen>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.storyScreen.fromRight{transform-origin:left center;animation:storyFromRight .34s cubic-bezier(.22,.8,.25,1) both;z-index:2}
+.storyScreen.fromLeft{transform-origin:right center;animation:storyFromLeft .34s cubic-bezier(.22,.8,.25,1) both;z-index:2}
+.storyScreen.leaving.toLeft{transform-origin:right center;animation:storyToLeft .34s cubic-bezier(.22,.8,.25,1) both;z-index:1}
+.storyScreen.leaving.toRight{transform-origin:left center;animation:storyToRight .34s cubic-bezier(.22,.8,.25,1) both;z-index:1}
+@keyframes storyFromRight{from{transform:translateX(100%) rotateY(-58deg);opacity:.6}to{transform:none;opacity:1}}
+@keyframes storyFromLeft{from{transform:translateX(-100%) rotateY(58deg);opacity:.6}to{transform:none;opacity:1}}
+@keyframes storyToLeft{from{transform:none;opacity:1}to{transform:translateX(-100%) rotateY(58deg);opacity:.5}}
+@keyframes storyToRight{from{transform:none;opacity:1}to{transform:translateX(100%) rotateY(-58deg);opacity:.5}}
+.storyUi{position:absolute;left:0;right:0;top:0;z-index:4;padding:10px 10px 28px;background:linear-gradient(#000a,transparent);transition:opacity .18s;pointer-events:none}
+.storyUi button{pointer-events:auto}
+.storyViewerStage.holding .storyUi,.storyViewerStage.holding .storyDownloadBtn{opacity:0}
+.storyProgress{display:flex;gap:4px}
+.storyProgress span{flex:1;height:3px;border-radius:2px;background:#ffffff4d;overflow:hidden}
+.storyProgress span i{display:block;height:100%;width:0;background:#fff}
+.storyProgress span.done i{width:100%}
+.storyHeadRow{display:flex;align-items:center;gap:8px;margin-top:10px;color:#fff;min-height:36px}
+.storyProfileLink{display:flex;align-items:center;gap:10px;color:#fff;text-shadow:0 1px 4px #000;min-width:0;line-height:1}
+.storyProfileLink .storyHeadAvatar{width:36px;height:36px;min-width:36px;aspect-ratio:1/1;border-radius:50%;object-fit:cover;border:1.5px solid #ffffffd9;box-shadow:0 0 0 1px #0006;font-size:14px}
+.storyHeadRow .storyTime{line-height:1}
+.storyIdentity{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.storyTime{color:#ddd;white-space:nowrap}
+.storyHeadSpacer{flex:1}
+.storyViewersBtn{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#0008;color:#fff;font-weight:700;font-size:14px;backdrop-filter:blur(6px)}
+.storyViewersBtn .ic{width:18px;height:18px}
+.storyCloseX{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#0005}
+.storyCloseX .ic{width:20px;height:20px}
+.storyDownloadBtn{position:absolute;right:12px;bottom:14px;z-index:4;color:#fff;width:40px;height:40px;border-radius:50%;background:#0006;display:grid;place-items:center;transition:opacity .18s}
+.storyViewerStage.paused:not(.holding) .storyProgress{opacity:.55}
+.storyViewerStage.stuck::after{content:"Paused";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 14px;border-radius:999px;background:#000a;color:#fff;font-weight:700;font-size:13px;pointer-events:none;z-index:5}
+.storyViewersSheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;min-height:34%;z-index:8;display:flex;flex-direction:column;background:#16121f;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .28s cubic-bezier(.22,.8,.25,1);box-shadow:0 -10px 40px #000a}
+.storyViewersSheet.show{transform:none}
+.storyViewersGrab{width:38px;height:4px;border-radius:2px;background:#ffffff40;margin:8px auto 2px;flex:none}
+.storyViewersTitle{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 8px 16px;font-weight:800;color:#fff;flex:none;border-bottom:1px solid #ffffff14}
+.storyViewersTitle span{display:flex;align-items:center;gap:8px}.storyViewersTitle .ic{width:20px;height:20px}
+.storyViewersList{overflow-y:auto;flex:1;padding:6px 6px 14px;overscroll-behavior:contain;touch-action:pan-y}
+.storyViewerRow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:12px;text-align:left;color:#fff}
+.storyViewerRow:hover{background:#ffffff0d}
+.storyViewerRow .svName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.storyViewerRow small{color:#a79fba}
+.storyViewersEmpty{display:grid;justify-items:center;gap:4px;padding:34px 20px;color:#a79fba;text-align:center}.storyViewersEmpty .ic{width:34px;height:34px}.storyViewersEmpty p{margin:6px 0 0;color:#fff;font-weight:700}
+
+/* ---------- live ---------- */
+.liveModal{padding:0;background:#030207f2}
+.liveShell{width:min(460px,100%);height:min(92vh,880px);display:block;background:#000;border:1px solid var(--line2);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.liveStage{position:relative;background:#000;width:100%;height:100%;overflow:hidden}
+.liveVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.liveVideoFallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;background:radial-gradient(circle at 50% 40%,#2a1530,#05040a 70%)}
+.liveVideoFallback span{color:var(--muted);font-size:13px}
+.liveLogo{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff2d55,#a64dff);animation:livePulse 1.6s infinite}.liveLogo .ic{width:30px;height:30px}
+.liveTopOverlay{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:5}
+.liveHost{display:flex;align-items:center;gap:8px;background:#0007;padding:4px 12px 4px 4px;border-radius:999px;backdrop-filter:blur(8px);font-size:14px}
+.liveViewers{display:flex;align-items:center;gap:4px;background:#0008;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:700}.liveViewers .ic{width:14px;height:14px}
+.liveClose{margin-left:auto;width:36px;height:36px;border-radius:50%;background:#0007;display:grid;place-items:center}
+.liveTitleLabel{position:absolute;top:calc(60px + env(safe-area-inset-top));left:16px;right:16px;font-weight:700;text-shadow:0 1px 6px #000;font-size:14px;z-index:4}
+.liveHearts{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.liveShadeTop,.liveShadeBottom{position:absolute;left:0;right:0;pointer-events:none;z-index:2}
+.liveShadeTop{top:0;height:120px;background:linear-gradient(#0009,transparent)}
+.liveShadeBottom{bottom:0;height:46%;background:linear-gradient(transparent,#000a)}
+.floatingHeart{position:absolute;bottom:12%;font-size:30px;animation:heartUp 3.2s cubic-bezier(.2,.6,.3,1) forwards;opacity:0}
+@keyframes heartUp{0%{opacity:0;transform:translate(0,20px) scale(.5)}10%{opacity:1;transform:translate(0,0) scale(1.1)}50%{transform:translate(var(--drift,20px),-30vh) scale(1)}100%{opacity:0;transform:translate(calc(var(--drift,20px) * -1),-62vh) scale(.9)}}
+.liveBottom{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:0 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.liveBottom>*{pointer-events:auto}
+.liveEvents{pointer-events:none!important;align-self:flex-start;width:calc(100% - 70px);max-height:40vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;-webkit-mask-image:linear-gradient(transparent,#000 28%);mask-image:linear-gradient(transparent,#000 28%)}
+.liveEvent{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.35;word-break:break-word;color:#fff;text-shadow:0 1px 4px #000c;max-width:100%;transition:opacity .5s ease,transform .5s ease}
+.liveEvent.leaving{opacity:0;transform:translateY(-10px)}
+.liveEvent .chatAvatar{width:30px;height:30px}
+.liveEvent.fresh{animation:fadeUp .3s ease}
+.liveSystem{align-self:flex-start;padding:4px 10px;border-radius:999px;background:#0006;color:#e8e3f5;font-size:12px}
+.liveJoinToast{align-items:center;align-self:flex-start;padding:6px 12px 6px 6px;border-radius:999px;background:linear-gradient(90deg,#a64dff33,#ff3d8b22);border:1px solid #a64dff55;animation:joinIn .45s cubic-bezier(.2,.9,.3,1.3) both}
+.liveJoinToast.leaving{animation:joinOut .45s ease forwards}
+.joinWave{display:inline-block;animation:wave 1s ease 2}
+@keyframes joinIn{from{opacity:0;transform:translateX(-24px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes joinOut{to{opacity:0;transform:translateY(-8px);height:0;margin:0;padding:0}}
+@keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(18deg)}75%{transform:rotate(-12deg)}}
+.liveComposer{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px}
+.liveComposer input{flex:1;min-width:0;background:#00000059;border:1px solid #ffffff73;border-radius:999px;padding:11px 16px;outline:0;color:#fff;font-size:16px}
+.liveComposer input::placeholder{color:#ffffffb3}
+.liveSend{color:#fff;font-weight:800;padding:0 10px;text-shadow:0 1px 4px #000}
+.liveSideBtns{position:absolute;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;align-items:center;gap:8px}
+.liveRound{width:42px;height:42px;border-radius:50%;background:#0007;color:#fff;display:grid;place-items:center}.liveRound .ic{width:22px;height:22px}
+.liveReactionPicker{display:flex;flex-direction:column;gap:4px}
+.reactionChoice{font-size:22px;width:38px;height:38px;border-radius:50%}
+.reactionChoice:active{transform:scale(1.3)}
+.liveStartBox{text-align:left}
+.liveStartHero{display:grid;place-items:center;margin:10px 0}
+
+/* ---------- calls ---------- */
+.callBox{position:relative;width:min(760px,96vw);height:min(720px,92vh);background:#000;border-radius:20px;overflow:hidden}
+.callTop{position:absolute;top:14px;left:0;right:0;text-align:center;z-index:2;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 6px #000}
+#remoteCallVideo{width:100%;height:100%;object-fit:cover;background:radial-gradient(circle,#2a1530,#000)}
+#localCallVideo{position:absolute;right:14px;bottom:96px;width:130px;height:190px;object-fit:cover;border-radius:14px;border:2px solid #fff5}
+.callControls{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:center;gap:16px}
+.roundBtn{width:54px;height:54px;border-radius:50%;background:#ffffff26;backdrop-filter:blur(8px);display:grid;place-items:center;color:#fff}
+.roundBtn.end{background:#ff2d55}.roundBtn.end .ic{transform:rotate(135deg)}.roundBtn.accept{background:#22c55e;animation:livePulse 1.4s infinite}
+.incomingCall{position:fixed;top:16px;left:50%;transform:translate(-50%,-140%);z-index:130;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:var(--panel2);border:1px solid var(--line2);box-shadow:var(--shadow);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);width:min(420px,94vw)}
+.incomingCall.show{transform:translate(-50%,0)}
+.incomingBody{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.incomingBody small{display:block}
+.incomingCall .roundBtn{width:44px;height:44px}
+
+/* ---------- banners / toast ---------- */
+.transientNotifications{position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 20px));z-index:300;pointer-events:none}
+.transientNotification{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:22px;background:#1c1829f7;border:1px solid var(--line2);box-shadow:0 12px 40px #000b;backdrop-filter:blur(16px);font-size:14px;text-align:left;touch-action:none;animation:bannerDrop .45s cubic-bezier(.2,.9,.3,1.15)}
+.transientNotification.out{animation:bannerUp .22s ease-in forwards}
+.transientAvatar{width:44px;height:44px;font-size:17px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;overflow:hidden}
+.transientText{display:grid;gap:2px;min-width:0;flex:1}
+.transientText b{font-weight:800}
+.transientText small{color:#c9c2db;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.transientNotification.isMessage .transientText small{color:#fff}
+.transientIcon{color:var(--a2)}.transientIcon .ic{width:20px;height:20px}
+@keyframes bannerDrop{from{opacity:0;transform:translateY(-130%) scale(.96)}to{opacity:1;transform:none}}
+@keyframes bannerUp{to{opacity:0;transform:translateY(-130%)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#f6f3ff;color:#120d1e;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:150;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- responsive ---------- */
+@media(max-width:1260px){.sidebar{width:76px;align-items:center}.sidebar .logoText,.sideNav span:not(.navIcon),.sideAccount span,.sideAccount .btnGhost{display:none}.logoMark{display:grid}.logo{padding:10px 0 26px}main{margin-left:76px}.sideAccount .btnGradient{padding:8px}.sideAccount{align-items:center}}
+@media(max-width:1100px){.rightRail{display:none}.suggestStrip{display:block;margin-bottom:14px}.suggestStrip:empty{display:none}}
+@media(max-width:820px){.liveModal{place-items:stretch}.liveShell{width:100%;height:var(--vvh,100dvh);margin-top:var(--vvt,0px);border-radius:0;border:0}}
+@media(max-width:700px){
+  .sidebar{display:none}
+  main{margin-left:0;padding:62px 0 70px}
+  section{max-width:100%}
+  .mobileTop{display:flex;position:fixed;top:0;left:0;right:0;height:54px;padding:0 10px 0 12px;align-items:center;justify-content:space-between;background:#0b0912e8;backdrop-filter:blur(18px);border-bottom:1px solid var(--line);z-index:50}
+  .mobileTop .logo{padding:0}.mobileTop .logoText{font-size:28px}
+  .mobileTopActions{display:flex;gap:4px}.mobileTopActions button{width:42px;height:42px;display:grid;place-items:center}
+  .tabBar{display:flex;position:fixed;bottom:0;left:0;right:0;height:calc(54px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);justify-content:space-around;align-items:center;background:#0b0912f2;backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:50}
+  .tabBar button{width:56px;height:48px;display:grid;place-items:center}
+  .tabBar button.active .ic{stroke-width:2.7}.tabBar button.active .tabAvatar{box-shadow:0 0 0 2px var(--text)}
+  body[data-view="messages"] .tabBar,body[data-view="reels"] .mobileTop{display:none}
+  body[data-view="messages"] main{padding-bottom:0}
+  .feedColumn{max-width:100%}
+  .storyStrip{padding:8px 10px 12px;border-bottom:1px solid var(--line)}
+  .liveNow,.suggestStrip{margin:10px}
+  .post{border-bottom:0;margin-bottom:10px}
+  .postHead{padding:6px 10px}.postBody{padding:4px 12px}
+  .mediaWrap{border-radius:0;border-left:0;border-right:0}
+  #discover{padding:0 10px}
+  .exploreGrid,.grid3{gap:2px}
+  #notifications{padding:0 12px}
+  .profileHeader{gap:20px;padding:14px 16px 18px;align-items:flex-start}
+  .profileAvatarImg{width:86px;height:86px;font-size:32px}
+  .stats{gap:18px;font-size:14px}.stats button{font-size:14px}
+  .profileActions{width:100%}.profileActions>button{flex:1}.profileActions .iconOnly{flex:none}
+  .profileTabs{gap:0}.profileTabs button{flex:1;justify-content:center}.profileTabs button span{display:none}.profileTabs button .ic{width:22px;height:22px}
+  .dmShell{border:0;border-radius:0;height:calc(100dvh - 54px)}
+  #messages.inThread{position:fixed;left:0;right:0;bottom:auto;top:var(--vvt,0px);height:var(--vvh,100dvh);max-width:100%;z-index:60;background:var(--bg);overflow:hidden}#messages.inThread .dmShell{height:100%}
+  #messages.inThread .messageComposer{margin-bottom:calc(10px + env(safe-area-inset-bottom))}
+  body.kbOpen #messages.inThread .messageComposer{margin-bottom:8px}
+  .reelsList{height:calc(100dvh - 54px);max-width:100%;border-radius:0}.reel{height:calc(100dvh - 54px);margin:0;border-radius:0}
+  body[data-view="reels"] main{padding-top:0}
+  .postCreate{grid-template-columns:1fr}
+  .box{max-height:94dvh}
+  
+  .callBox{width:100vw;height:100dvh;border-radius:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+
+/* ---------- v25.1: sturdy mobile screen + instant uploads ---------- */
+html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,video{-webkit-user-drag:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+button,a,.tile,.storyCircle{touch-action:manipulation}
+.reelsList,.liveEvents,.messageList,.storyStrip,.liveCircleRow,.suggestRow{overscroll-behavior:contain}
+@media(max-width:700px){input,textarea,select{font-size:16px!important}}
+.pendingPost .mediaWrap{position:relative}
+.uploadBar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#0006}.uploadBar i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
+.pendingLabel{color:#ff6fa5!important;font-weight:700}
+.failBox{position:absolute;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+.mediaWrap,.detailMedia{overflow:visible}.post .mediaWrap{overflow:hidden}.post .mediaWrap:has(.postMedia[style*="scale"]){overflow:visible;z-index:90}
+
+/* ---------- v25.2: smoothness + TikTok-style comments ---------- */
+body::before{animation:none}
+.vBadge{animation:none;filter:drop-shadow(0 0 3px #ffcf3d88)}
+.sidebar{backdrop-filter:none;background:#0b0912}
+.mobileTop,.tabBar{backdrop-filter:none!important;background:#0b0912!important}
+.logoText,.authLogo{-webkit-text-fill-color:transparent;transform:translateZ(0)}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){.logoText,.authLogo,.shineText,.pageTitle{color:#ff6fa5;-webkit-text-fill-color:#ff6fa5;background:none}}
+.post{animation:none}
+.storyRing.sharing::before{background:conic-gradient(var(--a2) var(--p,0%),#ffffff22 0);animation:none;transition:background .3s}
+@keyframes sheetUp{from{transform:translateY(60%);opacity:.4}to{transform:none;opacity:1}}
+
+/* ---------- v26: stability + Instagram-style comments ---------- */
+.postMedia.video{aspect-ratio:9/16;height:auto}
+.commentOpen{display:block;width:100%;text-align:left;color:var(--dim);font-size:14px;padding:8px 0 2px}
+.feedSentinel{min-height:24px}.feedSentinel .spinner{margin:18px auto}
+.spinner.sm{width:22px;height:22px;margin:12px auto;border-width:2px}
+body.cvOpen{overflow:hidden}
+.cv{padding:0}
+.cvPanel{position:relative}
+.cvStage{position:relative;background:#000;overflow:hidden;border:0;border-radius:0;display:grid;place-items:center;min-height:0}
+.cvStage .cvVideo,.cvStage .cvImg{width:100%;height:100%;object-fit:contain;display:block;background:#000;max-height:none;min-height:0}
+.cvStage .cvVideo{cursor:pointer}
+.cvClose{display:none}
+.cvGrab,.cvHead{display:none}
+.cvSheet{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.cvWho{border-bottom:1px solid var(--line);padding:8px 14px}
+.detailComments{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px;display:flex;flex-direction:column;gap:16px}
+.cmBody{min-width:0;overflow-wrap:anywhere}
+.detailComment.sending{opacity:.6}
+.retryComment{color:#ff6b81;font-weight:700;font-size:12px}
+.cvEmpty{display:flex;flex-direction:column;align-items:center;gap:4px;margin:auto;padding:30px 10px;color:var(--muted);text-align:center}.cvEmpty b{color:var(--text);font-size:18px}
+.cvLoading .spinner{margin:10px auto}
+.cvTools{padding:0 14px}.cvTools .actions{padding-top:2px;margin:0 -8px}
+.cvComposer{margin:6px 12px calc(10px + env(safe-area-inset-bottom));padding:5px 6px 5px 14px;border:1px solid var(--line2);border-radius:999px;background:var(--bg2)}
+.cvComposer input{font-size:16px!important}
+.cvComposer button:disabled{opacity:.35}
+
+/* Desktop / tablet landscape: media on the left, comments on the right */
+@media(min-width:821px){
+  .cv.show{display:grid;place-items:center;padding:16px}
+  .cvPanel{width:min(1100px,96vw);height:min(86vh,800px);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(330px,1fr);background:var(--panel);border-radius:6px 16px 16px 6px;overflow:hidden;animation:popIn .25s ease}
+  .cvComposer{margin-bottom:10px}
+}
+
+/* Phones (Instagram-style): the video keeps playing but shrinks into the top while the comment sheet slides up.
+   The stage and the sheet are driven by the SAME variables + the SAME easing, so together they always add up to
+   100% of the screen: no black gap ever shows while it moves. While typing the sheet grows and the video gets smaller;
+   after Post the keyboard closes and everything glides back to the normal split. */
+@media(max-width:820px){
+  .cv{inset:var(--cv-top,0px) 0 auto 0;height:var(--cv-h,100dvh);background:#000;backdrop-filter:none;place-items:stretch;--stage-h:100%;--sheet-top:40%;--ease:cubic-bezier(.22,.9,.3,1)}
+  .cv.show{display:block;animation:none}
+  .cv.open{--stage-h:40%}
+  .cv.open.typing{--stage-h:26%;--sheet-top:26%}
+  .cv .modalClose{display:none}
+  .cvPanel{position:relative;display:block;width:100%;height:100%;border-radius:0;background:#000;overflow:hidden}
+  .cvStage{position:absolute;left:0;right:0;top:0;height:var(--stage-h);padding:0;transition:height .32s var(--ease),padding .32s var(--ease)}
+  .cv.open .cvStage{padding:calc(env(safe-area-inset-top) + 8px) 14px 8px}
+  .cv.open.typing .cvStage{padding:6px 14px}
+  .cvStage .cvVideo,.cvStage .cvImg{transition:border-radius .32s}
+  .cv.open .cvStage .cvVideo,.cv.open .cvStage .cvImg{border-radius:14px}
+  .cvClose{display:grid;place-items:center;position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 10px);width:38px;height:38px;border-radius:50%;background:#0009;color:#fff;z-index:3;transition:opacity .2s}
+  .cv.open .cvClose{opacity:0;pointer-events:none}
+  .cvStage .cvMute{bottom:14px;right:14px}
+  .cv.open .cvStage .cvMute{bottom:16px;right:20px}
+  .cvSheet{position:absolute;left:0;right:0;bottom:0;top:var(--sheet-top);display:flex;flex-direction:column;border-radius:20px 20px 0 0;background:var(--panel);transform:translateY(101%);transition:transform .32s var(--ease),top .32s var(--ease);will-change:transform;box-shadow:0 -10px 40px #0008}
+  .cv.open .cvSheet{transform:none}
+  .cvSheet.dragging{transition:none}
+  .cvGrab{display:block;width:40px;height:4px;border-radius:2px;background:var(--line2);margin:8px auto 0;flex:none}
+  .cvHead{display:flex;align-items:center;justify-content:center;position:relative;padding:8px 0 10px;border-bottom:1px solid var(--line);font-size:15px;flex:none;touch-action:none}
+  .cvGrab{touch-action:none;padding:6px 40px;background-clip:content-box;box-sizing:content-box;height:4px}
+  .cvHeadClose{position:absolute;right:6px;top:0}
+  .cvWho,.cvTools,.cvTools .likeRow,.cvTools .detailTime{display:none}
+  .detailComments{padding:14px 14px 8px}
+  .cv .cvEmoji{display:flex}
+  .cv.typing .cvComposer{margin-bottom:8px}
+}
+
+/* v27: Instagram-style comment rows, emoji quick-reply row, avatar in the composer */
+.cmBody{font-size:14px;line-height:1.4}
+.cmMeta{display:flex;align-items:baseline;gap:8px;margin-bottom:1px}
+.cmMeta small{font-size:12px;color:var(--muted)}
+.cmText{display:block}
+.cmFoot{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.cvEmoji{display:none;justify-content:space-between;gap:2px;padding:8px 14px 2px;flex:none}
+.cvEmoji button{font-size:24px;line-height:1;padding:4px 5px;border-radius:10px}
+.cvEmoji button:active{transform:scale(1.25)}
+.cvComposer{align-items:center}
+.cvComposer .composeAvatar{width:30px;height:30px;font-size:12px;margin-left:-6px}
+.cvComposer button#detailPost{padding:0 8px}
+@media(min-width:821px){.cvEmoji{display:flex}}
+@media(min-width:821px){.cvEmoji{padding-top:6px}}
+body.cvOpen{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+
+@media(max-height:560px){.cv.typing .cvEmoji{display:none!important}}
+
+/* ---------- name colour picker ---------- */
+.nameColorPicker{display:grid;gap:10px;margin-top:6px}
+.ncRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ncSwatch{display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:12px;background:#ffffff0a;border:1.5px solid transparent;color:var(--text,#fff)}
+.ncSwatch.on{border-color:var(--a2);background:#ffffff16}
+.ncSwatch small{font-size:11px}
+.ncDot{display:grid;place-items:center;width:42px;height:34px;border-radius:10px;background:#0d0a14;font-weight:800;font-size:17px}
+.ncDefault{color:#fff}
+.ncCustom{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#ffffff0a;border:1.5px solid transparent}
+.ncCustom.on{border-color:var(--a2)}
+.ncPickWrap{display:flex;align-items:center;gap:10px;flex:1;font-weight:700;font-size:14px;cursor:pointer}
+.ncPickWrap input[type=color]{width:42px;height:34px;padding:0;border:0;border-radius:10px;background:none;cursor:pointer}
+.ncHex{width:96px;text-transform:lowercase;font-family:ui-monospace,monospace}
+.ncPreview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;padding:18px 12px;border-radius:18px;background:#0d0a14;border:1px solid #ffffff14;font-size:13px;color:var(--muted);text-align:center}
+.ncPreview #ncPreviewName{font-size:44px;line-height:1.15;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 6px}
+.ncDot{width:54px;height:42px;font-size:19px}
+
+/* ---------- bio style controls + suggestions leaving ---------- */
+.bioStyleRow{display:flex;align-items:center;gap:8px;margin:-4px 0 12px}
+.bioStyleRow select{flex:1;min-width:0;height:38px}
+.bioColorWrap{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#ffffff0f;overflow:hidden;cursor:pointer}
+.bioColorWrap input{width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer}
+.bioReset{height:38px;padding:0 12px;border-radius:10px;background:#ffffff0f;color:inherit;font-weight:700;font-size:13px}
+.bioBoldBtn{width:38px;height:38px;border-radius:10px;background:#ffffff0f;color:inherit;font-weight:900;font-size:17px;border:1.5px solid transparent}
+.bioBoldBtn.on{border-color:var(--a2);background:#ffffff1c}
+.profileTags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.profileBio{overflow-wrap:anywhere}
+.railUser,.suggestCard{transition:opacity .22s,transform .22s,max-height .24s}
+.railUser.leaving,.suggestCard.leaving{opacity:0;transform:scale(.92)}
+
+.ncRow{grid-template-columns:repeat(4,1fr)}.ncSwatch small{text-align:center;line-height:1.15}
+
+/* ---- smoother DM panel (keyboard up/down) + newest messages stay visible ---- */
+.messageBubble.fresh,.messageBubble[data-local-id^="local-"]{animation:dmIn .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes dmIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:820px){
+  .messageList{overflow-anchor:none;-webkit-overflow-scrolling:touch}
+}
+/* ---- live: host name top right, single Instagram-style heart rising bottom -> top ---- */
+.liveHost{margin-left:auto;min-width:0;max-width:56%;overflow:hidden}
+.liveHost .userTag{min-width:0}
+.liveClose{margin-left:0;flex:none}
+.floatingHeart{bottom:70px;font-size:34px;animation:heartUp 3s cubic-bezier(.25,.6,.35,1) forwards}
+@keyframes heartUp{0%{opacity:0;transform:translate(0,0) scale(.5)}8%{opacity:1;transform:translate(0,-4vh) scale(1.1)}30%{transform:translate(var(--drift,20px),-24vh) scale(1)}60%{opacity:1;transform:translate(calc(var(--drift,20px) * -.7),-50vh) scale(1)}100%{opacity:0;transform:translate(calc(var(--drift,20px) * .4),-80vh) scale(.9)}}
+
+/* ---- live: comments stay (full text + profile) until the stack overflows; faded top edge grows as you scroll up ---- */
+@property --liveFade{syntax:"<length>";inherits:false;initial-value:0px}
+.liveEvents{--liveFade:0px;pointer-events:auto!important;justify-content:flex-start;gap:8px;max-height:44vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--liveFade));mask-image:linear-gradient(to bottom,transparent 0,#000 var(--liveFade))}
+.liveEvents::-webkit-scrollbar{display:none}
+.liveEvents>:first-child{margin-top:auto}
+.liveEvents>*{flex:none}
+.liveComment{align-items:flex-start;gap:8px;width:100%;padding:5px 8px 5px 5px;border-radius:16px;background:#0000003a}
+.liveComment .chatAvatar{width:30px;height:30px}
+.lcBody{flex:1;min-width:0}
+.lcName{font-size:13px;font-weight:700;line-height:1.25;opacity:.95;min-width:0}
+.lcText{font-size:14px;line-height:1.35;word-break:break-word;overflow-wrap:anywhere}
+button.liveViewers{color:#fff;cursor:pointer;font:inherit;font-size:12px;font-weight:700}
+.liveViewersBackdrop{position:absolute;inset:0;z-index:8;background:#0000005c;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.liveViewersBackdrop.show{opacity:1;pointer-events:auto}
+.liveViewersSheet{position:absolute;left:0;right:0;bottom:0;z-index:9;max-height:62%;display:flex;flex-direction:column;background:#16111ff2;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);color:#fff;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.3,1);pointer-events:none}
+.liveViewersSheet.show{transform:none;pointer-events:auto}
+.lvHead{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px 18px;border-bottom:1px solid #ffffff1f;font-size:15px}
+.lvHead button{display:grid;place-items:center;width:32px;height:32px;color:#fff}
+.lvList{overflow-y:auto;padding:6px 8px 10px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.lvRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px}
+.lvRow .chatAvatar{width:38px;height:38px}
+.lvName{flex:1;min-width:0;font-size:14px}
+.lvTag{flex:none;padding:2px 8px;border-radius:999px;background:#ffffff1f;font-size:11px;font-weight:700}
+.lvTag.host{background:linear-gradient(120deg,#ff2d55,#ff7a45)}
+.lvEmpty{padding:18px;text-align:center;color:#ffffff99;font-size:13px}
+
+/* ---- v32 DM keyboard: no transitions on the panel (it is re-measured every frame), page can't scroll behind it ---- */
+html:not(.ios) #messages.inThread,html:not(.ios) .liveShell,html:not(.ios) .messageComposer{transition:none!important}
+.messageList{overscroll-behavior:contain}
+@media(max-width:700px){
+  html:has(#messages.inThread:not(.hidden)),html:has(#messages.inThread:not(.hidden)) body{overflow:hidden;overscroll-behavior:none}
+  #messages.inThread{transform:translateZ(0)}
+}
+
+/* ---- feed post comments: replies in threads + comment likes ---- */
+.cmThread{display:flex;flex-direction:column}
+.detailComment{align-items:flex-start}
+.cmBody{flex:1}
+.cmActions{display:inline-block;margin-top:3px}
+.cmReplyBtn{font-size:12px;font-weight:700;color:var(--muted);padding:2px 0}
+.cmMention{color:#7fb8ff;font-weight:600}
+.cmLike{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:28px;padding-top:4px;font-size:11px;font-weight:700;color:var(--muted)}
+.cmLike .ic{width:16px;height:16px}
+.cmLike span{min-height:12px;line-height:12px}
+.cmLike.on{color:#ff3b5c}
+.cmLike.on .ic{animation:cmPop .32s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes cmPop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.cmThreadToggle{display:flex;align-items:center;gap:10px;margin:8px 0 0 42px;padding:2px 0;font-size:12px;font-weight:700;color:var(--muted)}
+.cmThreadToggle .cmLine{width:24px;height:1px;background:var(--line2)}
+.cmThreadToggle .ic{width:14px;height:14px;transition:transform .2s ease}
+.cmThread.open>.cmThreadToggle .ic{transform:rotate(180deg)}
+.cmReplies{display:none;flex-direction:column;gap:14px;margin:12px 0 0 42px}
+.cmThread.open>.cmReplies{display:flex}
+.cmSmallAvatar{width:24px!important;height:24px!important}
+.cvReplyBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 12px 0;padding:6px 8px 6px 14px;border-radius:12px;background:var(--bg2);color:var(--muted);font-size:13px;flex:none}
+.cvReplyBar.hidden{display:none}
+.cvReplyBar b{color:var(--text)}
+.cvReplyBar button{display:grid;place-items:center;width:24px;height:24px;color:var(--muted)}
+.cvReplyBar .ic{width:16px;height:16px}
+
+/* ---- iPhone keyboard sync: iOS reports the new (smaller) visible height at the START of the keyboard animation, so with no
+   animation the message bar jumped up first and the keyboard followed. Animating the panel over the same ~0.28s makes the bar
+   and the keyboard rise together. Android tracks the keyboard frame by frame, so it stays instant (unchanged). ---- */
+@media(max-width:820px){
+  html.ios #messages.inThread{transition:height .28s cubic-bezier(.2,.75,.25,1)!important}
+  html.ios #messages.inThread .messageComposer{transition:margin-bottom .28s cubic-bezier(.2,.75,.25,1)!important}
+}
+
+
+/* =====================================================================
+   v35: live stability + Instagram-style live chat + DM avatar sizes
+   ===================================================================== */
+
+/* -- Live room: no full-screen blur over the (animated) feed, no per-frame filters while live is open -- */
+.liveModal{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
+.liveHost,.liveViewers,.liveClose,.liveRound{backdrop-filter:none;-webkit-backdrop-filter:none}
+.liveHost{background:#0009}
+.liveViewersSheet{backdrop-filter:none;-webkit-backdrop-filter:none;background:#16111ffa}
+/* everything animated outside the live room sits still while it is open (nobody can see it, it only cost CPU/GPU) */
+body.liveOpen :is(.animName,.rainbowName,.shineText,.pageTitle,.logoText,.authLogo,.vBadge,.livePill,.liveRingBtn,.storyRing):not(.liveModal *){animation-play-state:paused!important}
+/* names in the chat are drawn once (whole gradient across the name), never animated -> no repaint every frame */
+.liveEvents :is(.animName,.rainbowName),.liveJoinToast :is(.animName,.rainbowName),.lvRow :is(.animName,.rainbowName){animation:none!important;filter:none!important;background-size:100% 100%!important;background-position:0 0!important}
+.liveHost :is(.animName,.rainbowName){filter:none!important}
+
+/* -- Live chat: just name + comment, no bubble, small invisible (faded) edge that sits low -- */
+.liveEvents{max-height:min(28vh,230px);gap:10px;width:calc(100% - 64px)}
+.liveComment{display:block;width:100%;padding:0;border-radius:0;background:none;text-shadow:0 1px 5px #000d,0 0 2px #0008}
+.liveComment .lcBody{display:block}
+.lcName{font-size:13px;font-weight:700;opacity:1}
+.lcName .userTag{display:inline-flex}
+.lcText{font-size:14px;font-weight:500}
+.liveJoinToast{background:none;border:0;padding:0;text-shadow:0 1px 5px #000d}
+
+/* -- Live composer = same look as the post comment composer -- */
+.liveComposer{margin:6px 0 0;padding:5px 6px 5px 14px;border:1px solid #ffffff55;border-radius:999px;background:#00000066;gap:8px}
+.liveComposer input{background:transparent;border:0;padding:6px 0;font-size:16px!important;border-radius:0}
+.liveSend{color:#ff6fa5;padding:0 8px;text-shadow:none;font-size:14px;font-weight:700}
+
+/* -- Phones: the live room is exactly the visible area, same pattern as the post comment sheet (page behind is locked) -- */
+@media(max-width:820px){
+  .liveModal{inset:var(--vvt,0px) 0 auto 0;height:var(--vvh,100dvh);padding:0;place-items:stretch;overflow:hidden}
+  .liveModal.show{animation:none}
+  .liveShell{width:100%;height:100%;margin-top:0;border-radius:0;border:0}
+  .liveModal .liveEvents{touch-action:pan-y}
+  .liveModal.typing .liveBottom{padding-bottom:8px}
+  .liveModal.typing .liveSideBtns{bottom:64px}
+  .liveModal.typing .liveEvents{max-height:max(64px,min(28vh,calc(var(--vvh,100dvh) - 210px)))}
+}
+html.ios .liveShell{transition:none!important}
+
+/* ---- Profile top bar + account switcher ---- */
+.profileTopBar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 30px 8px}
+.profileTopBar h2{margin:0;font-size:20px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctSwitchBtn{display:flex;align-items:center;gap:6px;color:inherit;min-width:0;padding:4px 0}
+.acctChev{width:18px;height:18px;flex:none;opacity:.8}
+.profileTopBtns{display:flex;gap:4px;flex:none}.profileTopBtns .iconBtn{padding:8px}
+.acctList{display:flex;flex-direction:column;padding:4px 0;max-height:46vh;overflow:auto}
+.acctRow{display:flex;align-items:center;gap:12px;padding:10px 16px;text-align:left;width:100%}
+.acctRow:hover{background:#ffffff08}.acctRow.active{background:#ffffff0d}
+.acctRow .acctName{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.acctCheck{color:var(--a2,#7c5cff);display:grid}.acctCheck .ic{width:20px;height:20px}
+.acctRow .miniAvatar{width:44px;height:44px}
+.sheetList button[disabled]{opacity:.55;cursor:default}
+@media(max-width:760px){
+  .profileTopBar{padding:10px 16px 4px}.profileTopBar h2{font-size:18px}
+  .profileHeader{gap:20px;padding:6px 16px 10px;align-items:center}
+  .stats{gap:6px;font-size:16px}.stats i{font-size:12.5px}
+  .profileBioBlock{padding:0 16px 8px}.profileActions{padding:4px 16px 14px}
+}
+
+/* Your own camera preview is mirrored like a real mirror / the phone camera app (viewers still see the true, un-flipped picture). */
+.liveVideo.selfView,#localCallVideo{transform:scaleX(-1)}
+
+/* ---- Performance: long feeds & background tabs ---- */
+.post{content-visibility:auto;contain-intrinsic-size:auto 640px}
+.reel{contain:layout paint style}
+.tabHidden *,.tabHidden *::before,.tabHidden *::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.animName,.rainbowName,.hasStory .profileRing::before{animation-duration:20s!important}}
+
+/* CreatorHub awarded badge chips */
+.chAwardBadge{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:4px;width:23px;height:23px;flex:0 0 23px;border-radius:8px;isolation:isolate;overflow:hidden;border:1.5px solid rgba(255,255,255,.86);box-shadow:0 2px 7px #0008,inset 0 0 0 2px #ffffff2b;transform:translateY(2px);color:#fff;background:linear-gradient(145deg,#5140b9,#f25eb7)}.chAwardBadge:before{content:"";position:absolute;inset:2px;border:1px solid #ffffff85;border-radius:6px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);z-index:-1}.chAwardBadge .badgeSpark{position:absolute;right:1px;top:-2px;font-size:8px;font-style:normal;text-shadow:0 0 4px #fff}.chAwardBadge b{display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;text-shadow:0 1px 3px #0008}.chAwardBadge svg{width:15px;height:15px;filter:drop-shadow(0 1px 1px #0008)}.badgeArt-gold{background:radial-gradient(circle at 30% 15%,#fff5b8,#ffb21e 48%,#8b3d00);color:#fff5cb;border-radius:50%}.badgeArt-pink{background:linear-gradient(145deg,#ff62bf,#7e2cff);border-radius:50%}.badgeArt-cosmic{background:radial-gradient(circle at 50% 40%,#6ffcff,#5c28c9 48%,#180b42);border-radius:50%}.badgeArt-heart{background:linear-gradient(145deg,#ff315e,#9200b7);border-radius:50%}.badgeArt-prism{background:conic-gradient(from 20deg,#ff4fba,#ffdb46,#53f4ce,#4a7dff,#b24dff,#ff4fba);color:white}.badgeArt-legend{background:linear-gradient(145deg,#fff66b,#ff6a00 50%,#c00048);color:#fff}.badgeArt-staff{background:radial-gradient(circle at 30% 20%,#c8fff5,#13b9a8 42%,#064e70);border-radius:7px;box-shadow:0 0 8px #20e9d488,inset 0 0 0 2px #ffffff55}.badgeArt-dev{background:linear-gradient(145deg,#75f6ff,#3752ff 55%,#7d1cff);border-radius:5px}
+
+.badgeInventory,.badgeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}.badgeInventory .badgeItem,.badgeGrid .badgeItem{border-radius:16px;padding:12px 8px;background:linear-gradient(145deg,#ffffff12,#8a4dff0a);border:1px solid #ffffff20;text-align:center}.badgeInventory .chAwardBadge,.badgeGrid .chAwardBadge{width:42px;height:42px;flex-basis:42px;margin:0 auto 8px;border-radius:14px}.badgeInventory .chAwardBadge b,.badgeGrid .chAwardBadge b{font-size:22px}.badgeInventory .chAwardBadge svg,.badgeGrid .chAwardBadge svg{width:25px;height:25px}
+
+/* Polished badge inventory and staff moderation action */
+.chModToolBtn{background:linear-gradient(115deg,#ff4fc8,#8a4dff 48%,#00d9d0)!important;box-shadow:0 5px 18px #8a4dff45;border:1px solid #ffffff50!important;font-weight:800;letter-spacing:.2px}.chModToolBtn span{font-size:17px;margin-right:5px}.badgeInventoryEditor{margin:16px 0;padding:15px;border:1px solid #ffffff22;border-radius:18px;background:radial-gradient(ellipse at top left,#8c42ff20,transparent 60%),linear-gradient(145deg,#ffffff0b,#ffffff03)}.badgeInventoryEditor h3{margin:0 0 5px;font-size:16px}.badgeInventoryEditor .badgeInventory{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.badgeInventoryEditor .badgeItem{display:flex;align-items:center;gap:9px;position:relative;min-height:65px;padding:10px;border-radius:15px;background:linear-gradient(145deg,#ffffff14,#ffffff05);border:1px solid #ffffff20}.badgeInventoryEditor .badgeItem input{accent-color:#c45bff}.badgeInventoryEditor .chAwardBadge{width:37px;height:37px;flex:0 0 37px;margin:0;border-radius:12px;box-shadow:0 0 15px #ffffff16,inset 0 0 0 2px #ffffff42}.badgeInventoryEditor .badgeItem strong{font-size:11px;line-height:1.2}.noBadgesYet{font-size:12px;color:var(--muted,#aaa);padding:9px 0}.chBadge-staff{background:radial-gradient(circle at 28% 18%,#f4fffe,#34f2d0 30%,#057e91 62%,#092c65)!important;border-radius:50%!important;border:2px solid #b9fff2!important;box-shadow:0 0 13px #20e9d488,inset 0 0 0 2px #ffffff55!important}.badgeInventoryEditor .badgeArt-gold{background:radial-gradient(circle at 25% 18%,#fffbd4,#ffc62e 38%,#a74700)!important}.badgeInventoryEditor .badgeArt-pink{background:radial-gradient(circle at 25% 18%,#ffe2fa,#ff4fc4 45%,#692cff)!important}.badgeInventoryEditor .badgeArt-cosmic{background:radial-gradient(circle at 50% 35%,#b8ffff,#6b4dff 48%,#190b50)!important}.badgeInventoryEditor .badgeArt-heart{background:radial-gradient(circle at 30% 20%,#ffd3e7,#ff286d 48%,#7100a8)!important}.badgeInventoryEditor .badgeArt-prism{background:conic-gradient(#ff4fba,#ffe14f,#3dffd1,#4387ff,#b34dff,#ff4fba)!important}.badgeInventoryEditor .badgeArt-legend{background:radial-gradient(circle at 25% 20%,#fffcb0,#ff8700 45%,#d30054)!important}.badgeInventoryEditor .badgeArt-dev{background:radial-gradient(circle at 25% 20%,#e3ffff,#29caff 40%,#642cff)!important}
+
+/* CreatorHub collectible badge refresh: one consistent developer-style square silhouette. */
+.chAwardBadge{width:23px;height:23px;flex:0 0 23px;border-radius:6px!important;transform:translateY(-1px);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 2px 7px #0008,inset 0 0 0 1.5px #ffffff35;overflow:visible}
+.chAwardBadge:before{inset:2px;border-radius:3px!important;clip-path:none;border:1px solid #ffffff72;z-index:0}
+.chAwardBadge b{position:relative;z-index:1;font-size:13px;line-height:1;text-shadow:0 1px 3px #0008}
+.chAwardBadge .badgeSpark{display:none}
+.chBadge-founder,.badgeArt-founder{background:linear-gradient(145deg,#d9ffe1,#39d66b 48%,#087b37)!important;color:#fff!important;border-color:#aaffbd!important;box-shadow:0 0 8px #31e66a55,inset 0 0 0 1.5px #ffffff55!important}
+.chBadge-founder b{font-size:16px!important;font-weight:950}
+.chBadge-year26,.badgeArt-year26{background:linear-gradient(145deg,#fff1ce,#e6b65c 48%,#8b541b)!important;color:#fff9e9!important;border-color:#ffe6ad!important}
+.chBadge-year26 b{font-family:"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive;font-size:15px!important;font-style:italic;font-weight:900;letter-spacing:-1.5px;text-shadow:0 1px 2px #6a390b!important}
+.chBadge-unicorn,.badgeArt-unicorn{background:radial-gradient(circle at 25% 15%,#fff4ff,#ff8ee7 42%,#8a43ff 76%,#3b1b88)!important;color:#fff!important;border-color:#ffd7ff!important;box-shadow:0 0 9px #e17bff70,inset 0 0 0 1.5px #ffffff65!important}
+.chBadge-unicorn b{font-size:15px!important;text-shadow:0 1px 3px #551b87!important}
+.badgeInventory .chAwardBadge,.badgeGrid .chAwardBadge{width:42px;height:42px;flex-basis:42px;border-radius:8px!important}
+.badgeInventory .chAwardBadge:before,.badgeGrid .chAwardBadge:before{inset:3px;border-radius:4px!important}
+.badgeInventory .chBadge-founder b,.badgeInventory .badgeArt-founder b{font-size:26px!important}
+.badgeInventory .chBadge-year26 b,.badgeInventory .badgeArt-year26 b{font-size:27px!important;letter-spacing:-2px}
+.badgeInventory .chBadge-unicorn b,.badgeInventory .badgeArt-unicorn b{font-size:27px!important}
+.badgeInventoryEditor .chAwardBadge{border-radius:8px!important}
+
+/* CreatorHub badge polish: consistent developer-style square silhouette and baseline alignment. */
+.chAwardBadge,.chBadge-founder,.chBadge-year26,.chBadge-unicorn{border-radius:6px!important;transform:translateY(-2px)!important;}
+.chAwardBadge:before{border-radius:3px!important;clip-path:none!important;}
+.chBadge-founder,.badgeArt-founder{background:linear-gradient(145deg,#e4ffe9 0%,#36d86a 48%,#08752f 100%)!important;color:#fff!important;border-color:#a9ffc0!important;box-shadow:0 0 8px #31e66a55,inset 0 0 0 1.5px #ffffff55!important;}
+.chBadge-founder b{font-size:16px!important;font-weight:950!important;text-shadow:0 1px 2px #075c27!important;}
+.chBadge-year26,.badgeArt-year26{background:linear-gradient(145deg,#fff7dc 0%,#edc36b 46%,#855019 100%)!important;color:#fff9e9!important;border-color:#ffe6ad!important;}
+.chBadge-year26 b{font-family:"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive!important;font-size:15px!important;font-style:italic!important;font-weight:900!important;letter-spacing:-1.5px!important;}
+.chBadge-unicorn,.badgeArt-unicorn{background:radial-gradient(circle at 25% 15%,#fff4ff,#ff8ee7 42%,#8a43ff 76%,#3b1b88)!important;color:#fff!important;border-color:#ffd7ff!important;box-shadow:0 0 9px #e17bff70,inset 0 0 0 1.5px #ffffff65!important;}
+.chBadge-unicorn b{font-size:15px!important;text-shadow:0 1px 3px #551b87!important;}
+
+/* Compact inline collectible badges: badges precede usernames and sit close to the name. */
+.userTag{gap:2px!important}.userTag>.chAwardBadge{width:16px!important;height:16px!important;min-width:16px!important;flex:0 0 16px!important;margin:0 1px 0 0!important;transform:translateY(-1px)!important;border-width:1px!important;border-radius:4px!important;box-shadow:0 1px 3px #0008,inset 0 0 0 1px #ffffff35!important}.userTag>.chAwardBadge:before{inset:1px!important;border-radius:2px!important}.userTag>.chAwardBadge b{font-size:9px!important;line-height:1!important;text-shadow:0 1px 2px #0008!important}.userTag>.chBadge-founder b{font-size:7px!important;letter-spacing:-.5px!important;font-weight:1000!important}.userTag>.chBadge-year26 b{font-size:10px!important;letter-spacing:-1px!important}.userTag>.chBadge-unicorn b{font-size:10px!important}.userTag>.chAwardBadge svg{width:10px!important;height:10px!important}.userTag>.chAwardBadge .badgeSpark{display:none!important}
+.chBadge-founder,.badgeArt-founder{background:linear-gradient(145deg,#fff7d2 0%,#e9bd55 38%,#9d5a15 72%,#ffe6a0 100%)!important;color:#fff!important;border-color:#ffe9ad!important}.chBadge-founder b{font-family:Georgia,serif!important;font-size:11px!important;font-weight:1000!important;letter-spacing:-.7px!important;text-shadow:0 1px 2px #6c3609!important}
+.chBadge-palms,.badgeArt-palms{background:linear-gradient(145deg,#c9fff0,#25b77a 45%,#075b4c)!important;color:#fff!important;border-color:#b5ffe4!important;animation:chPalmGlow 2.8s ease-in-out infinite alternate}.chBadge-halloween,.badgeArt-halloween{background:linear-gradient(145deg,#ffd26b,#ff6a00 42%,#57218e)!important;color:#fff!important;border-color:#ffca7b!important;animation:chSpookyGlow 2.2s ease-in-out infinite alternate}.chBadge-iced,.badgeArt-iced{background:linear-gradient(145deg,#fff,#a9f2ff 38%,#4a8edb 70%,#ecfdff)!important;color:#124d89!important;border-color:#e4ffff!important;animation:chIceShine 2.5s linear infinite}.chBadge-ruby,.badgeArt-ruby{background:linear-gradient(145deg,#ffd6e3,#ec315d 44%,#650b36)!important;color:#fff!important;border-color:#ffc2d5!important}.chBadge-angel,.badgeArt-angel{background:linear-gradient(145deg,#fff,#e5e8ff 48%,#9e9bda)!important;color:#fff!important;border-color:#fff!important}.badgeInventory .chBadge-founder b,.badgeGrid .chBadge-founder b{font-size:22px!important}.badgeInventory .chBadge-palms b,.badgeInventory .chBadge-halloween b,.badgeInventory .chBadge-iced b,.badgeInventory .chBadge-ruby b,.badgeInventory .chBadge-angel b{font-size:22px!important}
+@keyframes chPalmGlow{from{filter:saturate(.9);box-shadow:0 0 3px #2bffad44}to{filter:saturate(1.4);box-shadow:0 0 9px #2bffadbb}}@keyframes chSpookyGlow{from{filter:hue-rotate(-8deg);box-shadow:0 0 3px #ff6a0044}to{filter:hue-rotate(8deg);box-shadow:0 0 10px #a34dffcc}}@keyframes chIceShine{0%{filter:brightness(.95)}50%{filter:brightness(1.25)}100%{filter:brightness(.95)}}
+
+/* Story circles show the creator's earned badges beside the username. */
+.storyCircleName{display:flex;align-items:center;justify-content:center;gap:3px;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.storyCircleName .chAwardBadge{width:13px!important;height:13px!important;min-width:13px!important;flex:0 0 13px!important;margin:0!important;transform:none!important}.storyCircleName .chAwardBadge b{font-size:7px!important}.storyCircleName .chAwardBadge svg{width:8px!important;height:8px!important}
+/* Animate only the badge's inner colour wash; border, silhouette, and symbol stay unchanged. */
+.chAwardBadge{background-size:220% 220%!important;position:relative}
+.chAwardBadge:after{content:"";position:absolute;inset:1.5px;border-radius:2px;background:inherit;background-size:220% 220%;background-position:0% 50%;opacity:.55;mix-blend-mode:screen;pointer-events:none;z-index:0;animation:chBadgeInnerFlow 3.8s ease-in-out infinite alternate}
+.chAwardBadge:before{z-index:1!important}
+.chAwardBadge b{z-index:2!important;position:relative}
+@keyframes chBadgeInnerFlow{0%{background-position:0% 50%;filter:hue-rotate(0deg) brightness(.92)}50%{background-position:100% 0%;filter:hue-rotate(18deg) brightness(1.22)}100%{background-position:0% 100%;filter:hue-rotate(-12deg) brightness(1.04)}}
+@media(prefers-reduced-motion:reduce){.chAwardBadge:after{animation:none!important}}
+
+/* Badge artwork sourced from the provided reference screenshot; preserve existing badge alignment. */
+.chAwardBadge .badgeImageArt{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit;filter:saturate(.94) brightness(.94);position:relative;z-index:1}.badgeInventory .chAwardBadge .badgeImageArt,.badgeGrid .chAwardBadge .badgeImageArt{width:100%;height:100%;object-fit:contain}.editBadgePreviewArt{display:inline-block;width:25px;height:25px;object-fit:contain;vertical-align:middle;margin-left:4px;border-radius:5px;filter:saturate(.94) brightness(.94)}
+
+/* Keep profile photos stable while views rerender and fill their avatar frames cleanly. */
+.avatarPhoto{opacity:1!important;transition:none!important;backface-visibility:hidden;transform:translateZ(0)}
+.avatarPhoto.avatarLoadError{opacity:1!important;filter:none!important}
+/* The screenshot badge artwork includes a little inset margin; fill the existing square frame without changing its artwork. */
+.chAwardBadge .badgeImageArt,.badgeInventory .chAwardBadge .badgeImageArt,.badgeGrid .chAwardBadge .badgeImageArt{width:100%!important;height:100%!important;object-fit:fill!important;max-width:none!important;max-height:none!important;transform:scale(1.035);transform-origin:center}
+.editBadgePreviewArt{object-fit:fill!important;transform:scale(1.035);transform-origin:center}
+
+/* Final badge consistency: square in stories and every other surface; retain artwork and alignment. */
+.storyCircleName .chAwardBadge,.storyCircleName .chAwardBadge:before,.storyCircleName .chAwardBadge:after{border-radius:3px!important}
+/* The preview and every live badge use the same animated inner colour treatment, with a distinct palette per badge. */
+.chAwardBadge:after{inset:1px!important;mix-blend-mode:normal!important;opacity:.82!important;background-image:var(--badge-flow,linear-gradient(90deg,#ff4fc8,#8a4dff,#00d9d0))!important;background-size:300% 300%!important;animation:chBadgePalette 3.2s linear infinite!important;filter:none!important}
+.chBadge-founder{--badge-flow:linear-gradient(135deg,#ffe9a0,#f0b52d,#9a5410,#fff0b3)}
+.chBadge-annmaries2026{--badge-flow:linear-gradient(135deg,#ffe5a8,#fff7d6,#cf8e26)}
+.chBadge-cosmic_elite{--badge-flow:linear-gradient(135deg,#fb7bff,#873dff,#42d8ff,#fb7bff)}
+.chBadge-heart_creatorhub{--badge-flow:linear-gradient(135deg,#ff4b78,#ffb1d4,#8d36ff)}
+.chBadge-prismatic{--badge-flow:linear-gradient(135deg,#ff4fc8,#ffd84d,#35f0ba,#4688ff,#c35aff)}
+.chBadge-legendary{--badge-flow:linear-gradient(135deg,#ffdf67,#ff7b32,#ee315f)}
+.chBadge-staff{--badge-flow:linear-gradient(135deg,#b9fff2,#34d7f2,#5865ff)}
+.chBadge-developer{--badge-flow:linear-gradient(135deg,#d7ffff,#29caff,#642cff)}
+.chBadge-tropical_palms{--badge-flow:linear-gradient(135deg,#c9fff0,#25b77a,#e7ff7a)}
+.chBadge-halloween_nights{--badge-flow:linear-gradient(135deg,#ffd26b,#ff6a00,#8c38e8)}
+.chBadge-iced_out{--badge-flow:linear-gradient(135deg,#fff,#a9f2ff,#4a8edb,#fff)}
+.chBadge-royal_ruby{--badge-flow:linear-gradient(135deg,#ffd6e3,#ec315d,#650b36)}
+.chBadge-angelic{--badge-flow:linear-gradient(135deg,#fff,#e5e8ff,#9e9bda)}
+@keyframes chBadgePalette{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.editBadgePreviewArt{animation:chBadgePalette 3.2s linear infinite!important;background:var(--badge-flow)!important;background-size:300% 300%!important}
+/* Stable avatar fallback: show a profile silhouette, never a broken-image question mark. */
+.avatarSilhouette{display:flex!important;align-items:center;justify-content:center;overflow:hidden}
+.avatarSilhouette svg{display:block;width:62%;height:62%;max-width:100%;max-height:100%;color:rgba(255,255,255,.9)}
+
+/* CreatorHub badge refinements: synced CSS animation works anywhere the badge is rendered. */
+@keyframes chBadgeColorShift{0%{filter:hue-rotate(0deg) saturate(1.1)}50%{filter:hue-rotate(180deg) saturate(1.45)}100%{filter:hue-rotate(360deg) saturate(1.1)}}
+@keyframes chBadgeGlowShift{0%,100%{box-shadow:0 0 5px #ffffff30,inset 0 0 0 1px #ffffff55}50%{box-shadow:0 0 12px #ff8be8a0,inset 0 0 0 1px #ffffffaa}}
+.chBadge-cosmic_elite .badgeImageArt,.chBadge-founder .badgeImageArt,.chBadge-iced_out .badgeImageArt{animation:chBadgeColorShift 5s linear infinite;transform-origin:center}
+.chBadge-cosmic_elite,.chBadge-founder,.chBadge-iced_out{animation:chBadgeGlowShift 4s ease-in-out infinite, chBadgeColorShift 7s linear infinite!important}
+.chBadge-tropical_palms .badgeImageArt{filter:saturate(1.12)}
+.chBadge-annmaries2026,.badgeArt-year26{background:linear-gradient(135deg,#ffd8f0,#ff73c6,#ffb9e4)!important;border-color:#ffe5f6!important;color:#fff!important}
+.chBadge-staff,.badgeArt-staff{background:linear-gradient(145deg,#b9ffca,#20a653 48%,#075126)!important;border-color:#9cffb8!important;color:#06180b!important}
+.chBadge-angelic,.badgeArt-angel{background:linear-gradient(145deg,#fffde0,#f5ff00 48%,#b8bf00)!important;border-color:#fffca3!important;color:#202400!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){.chBadge-cosmic_elite,.chBadge-founder,.chBadge-iced_out,.chBadge-cosmic_elite .badgeImageArt,.chBadge-founder .badgeImageArt,.chBadge-iced_out .badgeImageArt{animation:none!important}}
+/* Requested badge refresh: preserve Founder and existing verification mark artwork. */
+.chBadge-annmaries2026,.badgeArt-year26{background:#050505!important;border-color:#ef1d2f!important;--badge-flow:linear-gradient(135deg,#ff122c,#8d0012,#ff5263)!important;animation:chBadgePalette 2.2s linear infinite!important}
+.chBadge-staff,.badgeArt-staff{background:#73ff24!important;border-color:#e4ffd0!important;--badge-flow:linear-gradient(135deg,#eaffd6,#73ff24,#2bc900)!important;animation:none!important}
+.chBadge-admin,.badgeArt-admin{background:linear-gradient(135deg,#25105e,#9d28ff,#00d9ff,#ff46d2)!important;border-color:#fff!important;--badge-flow:linear-gradient(135deg,#ff46d2,#00eaff,#ffe66d,#8b46ff)!important;animation:chBadgePalette 2s linear infinite,chBadgeGlowShift 1.5s ease-in-out infinite!important}
+.chBadge-admin .badgeImageArt{animation:chBadgeColorShift 2.2s linear infinite!important}
+.chBadge-tropical_palms .badgeImageArt{filter:none!important}
+.editBadgePreviewArt{width:25px;height:25px;vertical-align:middle;margin-right:3px}
+
+/* Requested CreatorHub badge adjustments: literal emoji gear on warm yellow square. */
+.chBadge-admin,.badgeArt-admin{background:linear-gradient(145deg,#fff5a0 0%,#ffd52e 52%,#f2a900 100%)!important;border:1.5px solid #fff0a3!important;box-shadow:0 0 8px #ffd52e88,inset 0 0 0 2px #fff9c7!important;animation:chBadgeGlowShift 2.4s ease-in-out infinite!important;color:initial!important}
+.chBadge-admin:before,.badgeArt-admin:before{border-color:#fff7bd!important}
+.adminGearEmoji{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:system-ui,sans-serif;font-size:16px;line-height:1;filter:drop-shadow(0 1px 1px #8a620055)}
+.badgeInventoryEditor .adminGearEmoji,.badgeInventory .adminGearEmoji,.badgeGrid .adminGearEmoji{font-size:27px}
+.editBadgePreviewAdmin{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:6px;background:linear-gradient(145deg,#fff5a0,#ffd52e 55%,#f2a900);border:1px solid #fff0a3;vertical-align:middle;margin-right:3px;font-size:19px}
+/* Iced Out is intentionally bright, not a black tile. */
+.chBadge-iced_out,.badgeArt-iced{background:linear-gradient(145deg,#ffffff,#eafaff 45%,#bdeaff 75%,#f7fdff)!important;border-color:#f7ffff!important;color:#2b78b7!important;box-shadow:0 0 8px #a9e8ff88,inset 0 0 0 1px #ffffff!important}
+.chBadge-iced_out .badgeImageArt{filter:brightness(1.12) saturate(.85)!important}
+/* Keep avatars visible and stable when a navigation request refreshes profile data. */
+.avatarPhoto{opacity:1!important;visibility:visible!important;animation:none!important;transition:none!important;content-visibility:visible!important}
+
+/* Final requested badge refresh: consistent emoji Admin tile and premium bright artwork. */
+.chBadge-admin,.badgeArt-admin{background:linear-gradient(145deg,#fff8a6 0%,#ffe12f 48%,#e8a900 100%)!important;border:1.5px solid #d7ff8a!important;box-shadow:0 0 9px #d6ff4f99,inset 0 0 0 2px #fff7bd!important;color:initial!important;animation:chBadgeGlowShift 2s ease-in-out infinite,chBadgePalette 3s linear infinite!important}
+.chBadge-admin .adminGearEmoji,.badgeArt-admin .adminGearEmoji{font-family:system-ui,sans-serif!important;font-size:16px!important}
+.chBadge-iced_out,.badgeArt-iced{background:linear-gradient(145deg,#f8feff,#8ceaff 45%,#167be7 78%,#e8fcff)!important;border:1px solid #eaffff!important;box-shadow:0 0 10px #8ceaffaa,inset 0 0 0 1px #fff!important}
+.chBadge-iced_out .badgeImageArt{filter:brightness(1.06) saturate(1.12)!important}
+.chBadge-tropical_palms,.badgeArt-palms{background:linear-gradient(145deg,#e7fff0,#3fd69a 45%,#07564b)!important;border-color:#fff1ad!important;box-shadow:0 0 8px #38e6a888,inset 0 0 0 1px #fff8d5!important}
+.chBadge-tropical_palms .badgeImageArt{filter:saturate(1.1) contrast(1.04)!important}
+.chBadge-cosmic_elite,.badgeArt-unicorn{background:linear-gradient(145deg,#fff0ff,#b46aff 45%,#4422c9 80%,#5deaff)!important;border:1px solid #f4d8ff!important;box-shadow:0 0 10px #bd72ff99,inset 0 0 0 1px #fff!important}
+.chBadge-heart_creatorhub .badgeImageArt{filter:saturate(1.12) contrast(1.04)!important}
+
+/* PFP stability: avoid transitions/flicker while cached avatar images are reused */
+.avatarPhoto{display:block;object-fit:cover;opacity:1!important;visibility:visible!important;animation:none!important;transition:none!important;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(0)}
+.avatarPhoto:not([src]),.avatarPhoto[src=""]{opacity:0!important}
+
+/* User-requested final badge sizing, palette animation, and fully visible Admin gear. */
+@keyframes chNewBadgeHueCycle {0%{filter:hue-rotate(0deg) saturate(1.08)}50%{filter:hue-rotate(105deg) saturate(1.28)}100%{filter:hue-rotate(360deg) saturate(1.08)}}
+.chBadge-nebula_crown .badgeImageArt,.chBadge-solar_crown .badgeImageArt,.chBadge-emerald_dragon .badgeImageArt,.chBadge-ocean_sapphire .badgeImageArt,.chBadge-violet_phoenix .badgeImageArt,.chBadge-iced_out .badgeImageArt,.chBadge-tropical_palms .badgeImageArt,.chBadge-cosmic_elite .badgeImageArt,.chBadge-heart_creatorhub .badgeImageArt{animation:chNewBadgeHueCycle 7s linear infinite!important;transform-origin:center;}
+/* Larger badge artwork in feed/profile/name rows; inventory artwork stays generously sized. */
+.chAwardBadge{width:27px!important;height:27px!important;flex:0 0 27px!important;}
+.chAwardBadge .badgeImageArt{width:100%!important;height:100%!important;object-fit:contain!important;}
+.userTag>.chAwardBadge{width:19px!important;height:19px!important;min-width:19px!important;flex:0 0 19px!important;}
+.userTag>.chAwardBadge .badgeImageArt{width:100%!important;height:100%!important;object-fit:contain!important;}
+.storyCircleName .chAwardBadge{width:15px!important;height:15px!important;min-width:15px!important;flex:0 0 15px!important;}
+.badgeInventoryEditor .chAwardBadge .badgeImageArt,.badgeInventory .chAwardBadge .badgeImageArt,.badgeGrid .chAwardBadge .badgeImageArt{width:100%!important;height:100%!important;object-fit:contain!important;}
+/* Smaller gear emoji keeps the complete ⚙️ visible inside the yellow Admin badge. */
+.adminGearEmoji{font-size:12px!important;line-height:1!important;overflow:visible!important;transform:scale(.88);}
+.badgeInventoryEditor .adminGearEmoji,.badgeInventory .adminGearEmoji,.badgeGrid .adminGearEmoji{font-size:20px!important;}
+.editBadgePreviewAdmin{font-size:14px!important;}
+@media(prefers-reduced-motion:reduce){.chBadge-nebula_crown .badgeImageArt,.chBadge-solar_crown .badgeImageArt,.chBadge-emerald_dragon .badgeImageArt,.chBadge-ocean_sapphire .badgeImageArt,.chBadge-violet_phoenix .badgeImageArt,.chBadge-iced_out .badgeImageArt,.chBadge-tropical_palms .badgeImageArt,.chBadge-cosmic_elite .badgeImageArt,.chBadge-heart_creatorhub .badgeImageArt{animation:none!important}}
+
+/* Badge artwork from the in-chat reference sheet; preserve transparent silhouette and increase on-site legibility. */
+.chAwardBadge .badgeImageArt,.badgeInventory .chAwardBadge .badgeImageArt,.badgeGrid .chAwardBadge .badgeImageArt{object-fit:contain!important;}
+
+/* Explore video previews: retain the first decoded frame instead of showing a blank tile. */
+.tile video.explorePreview{width:100%;height:100%;object-fit:cover;background:#101018;display:block;}
+.exploreMoreSentinel{height:2px;width:100%;pointer-events:none;}
+.reelInfo .reelFollow{display:inline-flex;align-items:center;justify-content:center;margin:6px 0 0 0;padding:6px 13px;border:1px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(15,15,25,.72);color:#fff;font-size:12px;font-weight:800;min-height:30px;position:relative;z-index:3;}
+.reelInfo .reelFollow.isFollowing{background:rgba(255,255,255,.14);}
+.reelInfo .reelFollow:disabled{opacity:.65;}
+
+/* Activity thumbnails remain fixed-size and never trigger avatar row layout shifts. */
+.notification{display:flex;align-items:center;gap:10px}.notification>span:not(.notifIcon):not(.notifPostPreview){min-width:0;flex:1}.notifPostPreview{flex:0 0 54px;width:54px;height:64px;overflow:hidden;border-radius:7px;background:#171720;margin-left:auto}.notifPostPreview img{display:block;width:100%;height:100%;object-fit:cover}.explorePreview{object-fit:cover;width:100%;height:100%;background:#101016}
+
+/* Reliable video tile poster + guaranteed nonblank visual fallback. */
+.videoTile{isolation:isolate;background:linear-gradient(145deg,#17172b,#292044 55%,#101018)!important;color:#fff}
+.videoTileFallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:rgba(255,255,255,.82);background:linear-gradient(145deg,#17172b,#292044 55%,#101018);z-index:0}
+.videoTileFallback svg{width:32px;height:32px;opacity:.8}.videoTileFallback small{font:700 10px/1 system-ui;letter-spacing:2px;opacity:.65}
+.videoTilePoster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;transition:opacity .12s ease;pointer-events:none}.videoTilePoster.hasPoster{opacity:1}
+.videoTile .explorePreview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#101018;opacity:0;pointer-events:none;left:0;bottom:0;z-index:1}.videoTile.previewReady .explorePreview{opacity:1;visibility:visible}.videoTile .tileType{z-index:2}.videoTile .tileHover{z-index:3}
+.exploreReelViewer{position:fixed;inset:0;z-index:10050;background:#000;display:none;color:#fff}.exploreReelViewer.show{display:block}.exploreViewerList{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}.exploreViewerList::-webkit-scrollbar{display:none}.exploreViewerList .reel{height:100dvh;min-height:100dvh;margin:0;border-radius:0;scroll-snap-align:start}.exploreViewerList .reel video{width:100%;height:100%;object-fit:contain;background:#000}.exploreViewerClose{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;z-index:5;width:42px;height:42px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:30px;line-height:1}.exploreViewerOpen{overflow:hidden}
+
+
+/* CreatorHub thumbnail repair: show decoded video frames in Explore and profile grids. */
+.videoTile{position:relative;overflow:hidden;background:#0b0912}
+.videoTile .videoTilePoster{z-index:2}
+.videoTile .explorePreview{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;opacity:0;visibility:hidden;pointer-events:none;z-index:1;background:transparent}
+.videoTile.previewReady .explorePreview{opacity:1;visibility:visible}
+.videoTile.previewReady .videoTileFallback{opacity:0;visibility:hidden}
+.videoTile .videoTilePoster.hasPoster{opacity:1}
+.videoTile.previewReady .videoTilePoster.hasPoster{opacity:1;z-index:2}
+.videoTile.thumbnailUnavailable .videoTileFallback{opacity:1;visibility:visible}
+
+.videoTile .videoTilePoster{z-index:2}.videoTile .explorePreview{z-index:1}.videoTile.previewReady .videoTileFallback,.videoTile:has(.videoTilePoster.hasPoster) .videoTileFallback{display:none!important}.videoTile .videoTilePoster.hasPoster{opacity:1!important;visibility:visible!important;z-index:2}
+
+
+/* CreatorHub badge collection: compact visual grid with persistent preview and readable names. */
+#badgeInventoryEditor .badgeInventory{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important;margin-top:12px!important}
+#badgeInventoryEditor .badgeItem{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;position:relative!important;min-width:0!important;min-height:112px!important;padding:30px 7px 10px!important;border-radius:15px!important;text-align:center!important;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(145,75,255,.07))!important;border:1px solid rgba(255,255,255,.18)!important;box-sizing:border-box!important}
+#badgeInventoryEditor .badgeItem input{position:absolute!important;left:8px!important;top:8px!important;width:17px!important;height:17px!important;margin:0!important;z-index:2!important;accent-color:#bb7bff!important}
+#badgeInventoryEditor .badgeItem .chAwardBadge{width:54px!important;height:54px!important;flex:0 0 54px!important;margin:0 auto!important;border-radius:15px!important}
+#badgeInventoryEditor .badgeItem .badgeImageArt{width:100%!important;height:100%!important;object-fit:contain!important}
+#badgeInventoryEditor .badgeItem strong{display:block!important;width:100%!important;min-width:0!important;font-size:11px!important;line-height:1.25!important;font-weight:750!important;overflow-wrap:anywhere!important;text-align:center!important}
+#badgeInventoryEditor .badgeItem:has(.badgeEquipChoice:checked){border-color:#c68cff!important;box-shadow:0 0 0 1px rgba(198,140,255,.42),0 7px 22px rgba(148,78,255,.15)!important;background:linear-gradient(145deg,rgba(177,112,255,.19),rgba(255,255,255,.06))!important}
+#badgeInventoryEditor .badgeItem:has(.badgeEquipChoice:checked)::after{content:'SELECTED';position:absolute;right:7px;top:10px;font-size:7px;font-weight:900;letter-spacing:.5px;color:#e7caff}
+#badgeInventoryEditor h3{margin-bottom:5px!important}
+#badgeInventoryEditor .hint{line-height:1.45!important;margin-bottom:8px!important}
+@media(min-width:520px){#badgeInventoryEditor .badgeInventory{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}#badgeInventoryEditor .badgeItem{min-height:124px!important}#badgeInventoryEditor .badgeItem .chAwardBadge{width:60px!important;height:60px!important;flex-basis:60px!important}#badgeInventoryEditor .badgeItem strong{font-size:12px!important}}
+@media(max-width:350px){#badgeInventoryEditor .badgeInventory{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* Professional staff tools control center + high-contrast form controls. */
+#chStaffTools{padding:16px!important;backdrop-filter:blur(14px);background:rgba(5,7,18,.78)!important}
+#chStaffTools .chStaffCard{width:min(760px,100%);max-width:760px!important;max-height:min(90dvh,900px)!important;overflow:auto!important;padding:0!important;border:1px solid rgba(173,145,255,.28)!important;border-radius:24px!important;background:linear-gradient(150deg,#17172a 0%,#10111d 55%,#151326 100%)!important;box-shadow:0 28px 90px #0009,0 0 45px #8055ff18!important;color:#f7f7ff!important}
+#chStaffTools .chStaffTop{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:25px 26px 21px;border-bottom:1px solid #ffffff12;background:radial-gradient(ellipse at 0 0,#9255ff22,transparent 60%)}
+#chStaffTools .chStaffEyebrow{display:block;font-size:10px;font-weight:900;letter-spacing:1.7px;color:#c5a9ff;margin-bottom:8px}
+#chStaffTools .chStaffTop h2{font-size:clamp(23px,4vw,30px);line-height:1.1;margin:0;color:#fff;letter-spacing:-.7px}
+#chStaffTools .chStaffTop p{font-size:13px;line-height:1.5;color:#b8b8cc;margin:8px 0 0}
+#chStaffTools .chStaffClose{flex:0 0 40px;width:40px;height:40px;border-radius:13px!important;background:#ffffff0b!important;border:1px solid #ffffff20!important;color:#fff!important}
+#chStaffTools .chStaffSearchWrap{position:relative;margin:20px 24px 8px;padding:0 0 15px}
+#chStaffTools .chStaffSearchWrap>span{position:absolute;left:15px;top:9px;font-size:26px;line-height:1;color:#c5a9ff;pointer-events:none}
+#chStaffTools input.chStaffSearch,#chStaffTools input.input,#chStaffTools select.input,#chStaffTools textarea{display:block;width:100%;box-sizing:border-box;min-height:46px;padding:11px 13px;border-radius:12px!important;background:#0b0c17!important;color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#d9c4ff!important;border:1px solid #ffffff24!important;outline:none;box-shadow:inset 0 1px 2px #0005!important}
+#chStaffTools input.chStaffSearch{padding-left:48px;min-height:48px;font-size:15px}
+#chStaffTools input::placeholder,#chStaffTools textarea::placeholder{color:#8d8ea8!important;-webkit-text-fill-color:#8d8ea8!important;opacity:1}
+#chStaffTools input:focus,#chStaffTools select:focus,#chStaffTools textarea:focus{border-color:#a98aff!important;box-shadow:0 0 0 3px #9a6bff25!important}
+#chStaffTools select option{background:#111322;color:#fff}
+#chStaffTools .chStaffSearchWrap>small{display:block;margin-top:9px;color:#898ba5;font-size:11px}
+#chStaffTools .chStaffResults{padding:0 24px 25px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+#chStaffTools .chStaffUser{min-width:0;padding:16px;border-radius:17px;border:1px solid #ffffff17;background:linear-gradient(145deg,#ffffff09,#ffffff03);box-shadow:0 8px 22px #00012}
+#chStaffTools .chStaffUserHead{display:flex;gap:11px;align-items:center;margin-bottom:14px}
+#chStaffTools .chStaffAvatar{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border-radius:14px;background:linear-gradient(135deg,#b76cff,#5864ff);font-size:18px;font-weight:900;color:#fff;box-shadow:0 5px 16px #835aff35}
+#chStaffTools .chStaffUserHead b{display:block;font-size:15px;color:#fff;overflow-wrap:anywhere}
+#chStaffTools .chStaffUserHead small{display:block;font-size:11px;color:#9798b1;margin-top:3px}
+#chStaffTools .chStaffStatus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px}
+#chStaffTools .chStaffStatus>span{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:11px;background:#090b17;border:1px solid #ffffff0d}
+#chStaffTools .chStaffStatus small{font-size:10px;color:#a2a3bb}
+#chStaffTools .chStaffStatus b{font-size:15px;color:#e5d8ff}
+#chStaffTools .chStaffField{padding-top:13px;margin-top:12px;border-top:1px solid #ffffff12}
+#chStaffTools .chStaffField label{display:block;margin-bottom:7px;font-size:12px;font-weight:800;color:#d7d7e8}
+#chStaffTools .chStaffButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#chStaffTools .chStaffButtons button{min-height:38px;border-radius:10px!important;font-size:12px;font-weight:800}
+#chStaffTools .chStaffDetails{margin-top:13px;padding-top:10px;border-top:1px solid #ffffff12;color:#aeb0c6;font-size:11px}
+#chStaffTools .chStaffDetails summary{cursor:pointer;color:#c7b4ff;font-weight:750}
+#chStaffTools .chStaffDetails p{overflow-wrap:anywhere;line-height:1.5;margin:7px 0 0}
+#chStaffTools .chStaffEmpty{grid-column:1/-1;text-align:center;padding:30px 15px;border:1px dashed #ffffff22;border-radius:15px;color:#fff}
+#chStaffTools .chStaffEmpty p{margin:6px 0 0;color:#a1a2b8;font-size:12px}
+.vBadge.storyVerified{width:13px;height:13px;flex:0 0 13px;vertical-align:middle;margin-left:2px;filter:drop-shadow(0 0 3px #f4c54b55)}
+@media(max-width:520px){#chStaffTools{padding:8px!important}#chStaffTools .chStaffTop{padding:20px 17px 17px}#chStaffTools .chStaffSearchWrap{margin:16px 16px 6px}#chStaffTools .chStaffResults{padding:0 16px 18px;grid-template-columns:minmax(0,1fr)}#chStaffTools .chStaffUser{padding:14px}}
+
+/* Instagram-like interactive edge-swipe: follow the finger, then settle cleanly. */
+.exploreReelViewer{transform:translateX(var(--edge-drag,0));transition:transform .22s cubic-bezier(.2,.8,.2,1);will-change:transform;touch-action:pan-y}
+.exploreReelViewer.edgeSwipeActive{transition:none;box-shadow:-18px 0 42px rgba(0,0,0,.24)}
+#reelsList{transform:translateX(var(--edge-drag,0));transition:transform .22s cubic-bezier(.2,.8,.2,1);will-change:transform;touch-action:pan-y}
+#reelsList.edgeSwipeActive{transition:none}
+
+/* Instagram-like independent post caption, above the comments list. */
+.detailCaptionBlock{padding:12px 16px 14px;border-bottom:1px solid var(--line,rgba(128,128,128,.18));flex:0 0 auto}
+.detailCaptionAuthor{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px}
+.detailCaptionAuthor .commentAvatar{width:28px;height:28px;flex:0 0 28px}
+.detailCaptionAuthor small{margin-left:auto;white-space:nowrap;opacity:.62;font-size:11px}
+.detailCaptionText{padding:8px 0 0 36px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;line-height:1.45}
+/* Horizontal dismissal can start anywhere on a Reel; vertical scroll remains the default until a horizontal swipe is detected. */
+#reelsList{touch-action:pan-y}
+.exploreViewerList{touch-action:pan-y}
+
+
+/* Smooth finger-following tab/reel swipe; image artwork is untouched. */
+#feed,#discover,#reelsList,#exploreReelViewer{transform:translate3d(var(--ch-swipe-x,0),0,0) scale(var(--ch-swipe-scale,1));border-radius:var(--ch-swipe-radius,0);transform-origin:center center;transition:transform .28s cubic-bezier(.22,.8,.25,1),border-radius .28s ease;will-change:transform;}
+#feed.chSwipeDragging,#discover.chSwipeDragging,#reelsList.chSwipeDragging,#exploreReelViewer.chSwipeDragging{transition:none;box-shadow:0 12px 40px #0002;overflow:hidden;}
+.storyReplySheet{position:absolute;z-index:30;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));padding:12px;border:1px solid #ffffff28;border-radius:24px;background:rgba(20,20,24,.94);backdrop-filter:blur(24px);color:#fff;box-shadow:0 12px 50px #0007;animation:storyReplyRise .24s cubic-bezier(.2,.8,.2,1) both;}
+.storyReplyHandle{width:38px;height:4px;border-radius:9px;background:#ffffff80;margin:0 auto 12px;}
+.storyReplyContext{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}.storyReplyContext span{display:flex;flex-direction:column;gap:3px;min-width:0}.storyReplyContext small{opacity:.7}.storyReplyThumb{width:42px;height:56px;flex:0 0 42px;overflow:hidden;border-radius:7px;background:#333}.storyReplyThumb img,.storyReplyThumb video{width:100%;height:100%;object-fit:cover}.storyReplyClose{margin-left:auto;border:0;border-radius:50%;width:30px;height:30px;background:#ffffff20;color:#fff;font-size:23px}.storyReplyForm{display:flex;gap:8px}.storyReplyForm input{min-width:0;flex:1;border:1px solid #ffffff30;border-radius:999px;padding:12px 15px;background:#ffffff12;color:#fff;outline:none}.storyReplyForm button{border:0;border-radius:999px;padding:0 18px;background:#6c5ce7;color:#fff;font-weight:750}.storyReplyForm button:active{transform:scale(.96)}
+@keyframes storyReplyRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Give each existing badge its own animated colour field and silhouette without changing its image/design. */
+.chAwardBadge{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--badge-shape,11px);border:1px solid transparent;animation:chBadgeAura 3.8s ease-in-out infinite;}
+.chAwardBadge:before{content:"";position:absolute;inset:-55%;z-index:-1;opacity:.88;background:conic-gradient(from 0deg,var(--badge-c1,#ff4d8d),var(--badge-c2,#8b5cf6),var(--badge-c3,#22d3ee),var(--badge-c1,#ff4d8d));animation:chBadgeHue 4.5s linear infinite;}
+.chAwardBadge .badgeImageArt{position:relative;z-index:1;filter:drop-shadow(0 1px 2px #0008);}
+.chBadge-founder{--badge-c1:#f5c451;--badge-c2:#fff1a6;--badge-c3:#bd6d19;--badge-shape:50%;}
+.chBadge-annmaries2026{--badge-c1:#ff234d;--badge-c2:#ff9bcb;--badge-c3:#7512ff;--badge-shape:8px;}
+.chBadge-cosmic_elite{--badge-c1:#ec78ff;--badge-c2:#8a5bff;--badge-c3:#48e7ff;--badge-shape:50%;}
+.chBadge-heart_creatorhub{--badge-c1:#ff477e;--badge-c2:#ffb3d2;--badge-c3:#9e174c;--badge-shape:18px 18px 7px 18px;}
+.chBadge-prismatic{--badge-c1:#fff06a;--badge-c2:#53e6ff;--badge-c3:#d15cff;--badge-shape:50%;}
+.chBadge-staff{--badge-c1:#adff65;--badge-c2:#19c778;--badge-c3:#eaffbd;--badge-shape:5px;}
+.chBadge-admin{--badge-c1:#ffd84b;--badge-c2:#ff8b2d;--badge-c3:#fff5a8;--badge-shape:50%;}
+.chBadge-developer{--badge-c1:#67e8f9;--badge-c2:#6366f1;--badge-c3:#e879f9;--badge-shape:8px;}
+.chBadge-tropical_palms{--badge-c1:#8cffb4;--badge-c2:#00a88b;--badge-c3:#f7e58c;--badge-shape:16px 5px 16px 5px;}
+.chBadge-iced_out{--badge-c1:#ffffff;--badge-c2:#62d9ff;--badge-c3:#3377ff;--badge-shape:5px;}
+.chBadge-nebula_crown{--badge-c1:#b875ff;--badge-c2:#ff70e1;--badge-c3:#6ee7ff;--badge-shape:50% 50% 8px 8px;}
+.chBadge-solar_crown{--badge-c1:#fff39a;--badge-c2:#ffb52e;--badge-c3:#ff6c32;--badge-shape:50%;}
+.chBadge-emerald_dragon{--badge-c1:#9cff7d;--badge-c2:#008f72;--badge-c3:#e0ffab;--badge-shape:6px 14px 6px 14px;}
+.chBadge-ocean_sapphire{--badge-c1:#71f2ff;--badge-c2:#2476ff;--badge-c3:#d2ffff;--badge-shape:50%;}
+.chBadge-violet_phoenix{--badge-c1:#f6a0ff;--badge-c2:#8b5cf6;--badge-c3:#ff665e;--badge-shape:50% 50% 8px 8px;}
+@keyframes chBadgeHue{to{transform:rotate(360deg)}}@keyframes chBadgeAura{0%,100%{box-shadow:0 0 5px color-mix(in srgb,var(--badge-c2,#8b5cf6) 45%,transparent)}50%{box-shadow:0 0 13px color-mix(in srgb,var(--badge-c3,#22d3ee) 65%,transparent)}}
+
+
+/* CreatorHub requested: badges are static artwork, with individual still outlines and no spinning backgrounds. */
+.chAwardBadge{animation:none!important;transform:none!important;filter:none!important;}
+.chAwardBadge:before{inset:0!important;opacity:0!important;background:none!important;animation:none!important;transform:none!important;}
+.chAwardBadge .badgeImageArt{animation:none!important;transform:none!important;filter:drop-shadow(0 1px 2px #0008)!important;}
+.chBadge-founder{border:2px solid #f5c451!important}.chBadge-annmaries2026{border:2px solid #ff65b2!important}.chBadge-cosmic_elite{border:2px solid #c68aff!important}.chBadge-heart_creatorhub{border:2px solid #ff477e!important}.chBadge-prismatic{border:2px solid #53e6ff!important}.chBadge-staff{border:2px solid #19c778!important}.chBadge-admin{border:2px solid #ffd84b!important}.chBadge-developer{border:2px solid #67e8f9!important}.chBadge-tropical_palms{border:2px solid #00a88b!important}.chBadge-iced_out{border:2px solid #62d9ff!important}.chBadge-nebula_crown{border:2px solid #b875ff!important}.chBadge-solar_crown{border:2px solid #ffb52e!important}.chBadge-emerald_dragon{border:2px solid #008f72!important}.chBadge-ocean_sapphire{border:2px solid #2476ff!important}.chBadge-violet_phoenix{border:2px solid #8b5cf6!important}
+/* Swipe gestures belong to tab navigation, not the feed's vertical scroll. */
+.tabBar{position:fixed;z-index:100;bottom:0;left:0;right:0;padding-bottom:env(safe-area-inset-bottom);}
+.tabBar button[data-view="messages"]{position:relative}
+@media(prefers-reduced-motion:reduce){.chAwardBadge,.chAwardBadge:before,.chAwardBadge .badgeImageArt{animation:none!important;transition:none!important}}
+
+/* Smooth connected navigation and refined story-reply panel */
+.storyReplySheet{background:linear-gradient(145deg,rgba(31,27,46,.98),rgba(9,11,19,.98));border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 60px #0009,0 0 0 1px #a78bfa18 inset;border-radius:27px;backdrop-filter:blur(28px) saturate(1.3);-webkit-backdrop-filter:blur(28px) saturate(1.3);padding:16px}
+.storyReplyContext{padding:4px 2px 12px;border-bottom:1px solid #ffffff18;margin-bottom:12px}
+.storyReplyThumb{border-radius:10px;border:1px solid #ffffff30;box-shadow:0 3px 12px #0005}
+.storyReplyContext small{color:#c4b5fd;opacity:1}
+.storyReplyForm input{min-height:46px;background:#ffffff0c;border-color:#ffffff25}
+.storyReplyForm button{background:linear-gradient(135deg,#9b7bff,#6546d8);box-shadow:0 4px 14px #6d4aff40}
+#storyViewerStage.replying .storyProgress{opacity:.42}
+.tabBar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1000!important;transform:translateZ(0);-webkit-transform:translateZ(0);padding-bottom:env(safe-area-inset-bottom)!important;will-change:transform}
+
+/* CreatorHub mobile navigation and story reply usability fixes */
+@media(max-width:760px){
+ body[data-view="messages"] .tabBar{display:flex!important}
+ .tabBar{display:flex!important;justify-content:space-around;gap:0;padding-left:2px;padding-right:2px}
+ .tabBar button{flex:1;min-width:0;width:auto;height:50px}
+ .tabBar .uploadTab{opacity:.82}
+ #storyViewerStage.replying{touch-action:pan-y}
+ #storyViewerStage.replying .storyReplySheet{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-height:min(42vh,300px);overflow:auto;padding:12px 14px;border-radius:20px}
+ #storyViewerStage.replying .storyReplySheet input{min-width:0;width:100%;font-size:16px}
+ #storyViewerStage.replying .storyReplySheet form{display:flex;gap:8px;align-items:center}
+ #storyViewerStage.replying .storyReplySheet form button{flex:0 0 auto}
+}
+.chSwipeDragging{transition:none!important;transform:translateX(var(--ch-swipe-x,0px))!important}
+/* CreatorHub swipe refinement: keep navigation visible and story overlays above the app. */
+body[data-view="messages"] .tabBar{display:flex!important}
+#storyViewer.show{z-index:2000!important;touch-action:pan-y}
+#storyViewerStage.replying{touch-action:pan-y}
+.storyReplySheet{left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important;max-height:38vh!important;overflow:visible!important;padding:14px!important;border-radius:22px!important}
+.storyReplyContext{display:flex;align-items:center;gap:12px;min-width:0}
+.storyReplyThumb{width:48px!important;height:64px!important;flex:0 0 48px;border-radius:10px;overflow:hidden}
+.storyReplyThumb img,.storyReplyThumb video{width:100%;height:100%;object-fit:cover}
+.storyReplyForm input{min-height:46px;border-radius:999px;padding:0 14px}
+.storyReplyForm button{min-height:44px;border-radius:999px;padding:0 18px}
+
+
+/* Stable swipe navigation: no cloned-view overlay, which can block the live UI on iOS. */
+body.dmThreadOpen .tabBar{display:none!important}
+body.dmThreadOpen #messages{padding-bottom:0!important}
+.storyReplySheet{left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + 14px)!important;max-height:30vh!important;overflow:hidden!important;padding:12px 14px!important;border-radius:22px!important;box-sizing:border-box!important}
+.storyReplyContext{display:flex!important;align-items:center!important;justify-content:space-between!important;min-height:32px!important;padding:0 2px 10px!important;margin:0 0 10px!important;border-bottom:1px solid #ffffff18!important}
+.storyReplyContext span{display:block!important;min-width:0!important;font-size:15px!important}
+.storyReplyForm{display:flex!important;align-items:center!important;gap:8px!important}
+.storyReplyForm input{width:0!important;flex:1 1 auto!important;min-width:0!important;height:46px!important;min-height:46px!important;font-size:16px!important;box-sizing:border-box!important}
+.storyReplyForm button{flex:0 0 auto!important;min-height:44px!important;padding:0 18px!important}
+@media(max-width:700px){body.dmThreadOpen .tabBar{display:none!important}}
+/* Comment composer owns the lower viewport, like an active DM thread. */
+@media(max-width:700px){body.commentComposerOpen .tabBar{display:none!important}body.commentComposerOpen{--bottom-nav-height:0px}body.commentComposerOpen #postModal,body.commentComposerOpen #postDetailModal{z-index:1800!important}}
+/* Horizontal gestures can begin on Explore video tiles without disabling their tap actions. */
+#discover .tile,#discover .videoTile,#discover .explorePreview{touch-action:pan-y pinch-zoom}
+
+/* CreatorHub static badge finish: preserve each badge artwork, remove animated color backgrounds. */
+.chAwardBadge,.chAwardBadge:before,.chAwardBadge .badgeImageArt,.chAwardBadge .adminGearEmoji{animation:none!important;transition:none!important;filter:none!important}
+.chAwardBadge:before{content:none!important;display:none!important;background:none!important;opacity:0!important}
+.chAwardBadge{background:rgba(18,18,28,.48)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important;border-width:2px!important}
+.chBadge-founder{border-color:#f4c542!important;background:rgba(30,25,10,.72)!important}
+.chBadge-annmaries2026{border-color:#b9c8ff!important;background:rgba(25,35,65,.7)!important}
+.chBadge-cosmic_elite{border-color:#bd78ff!important;background:rgba(40,18,65,.7)!important}
+.chBadge-heart_creatorhub{border-color:#ff6b9d!important;background:rgba(65,15,35,.7)!important}
+.chBadge-prismatic{border-color:#54d9ce!important;background:rgba(10,45,48,.7)!important}
+.chBadge-staff{border-color:#d0d5dd!important;background:rgba(35,38,45,.75)!important}
+.chBadge-admin{border-color:#ffd52e!important;background:rgba(35,29,5,.78)!important}
+.chBadge-developer{border-color:#69d7ff!important;background:rgba(8,35,55,.75)!important}
+.chBadge-tropical_palms{border-color:#36c985!important;background:rgba(8,50,35,.75)!important}
+.chBadge-iced_out{border-color:#bdefff!important;background:rgba(15,40,65,.75)!important}
+.chBadge-nebula_crown{border-color:#9a83ff!important;background:rgba(30,20,60,.75)!important}
+.chBadge-solar_crown{border-color:#ffb84d!important;background:rgba(65,35,8,.75)!important}
+.chBadge-emerald_dragon{border-color:#47d18c!important;background:rgba(8,48,28,.75)!important}
+.chBadge-ocean_sapphire{border-color:#4da8ff!important;background:rgba(8,30,65,.75)!important}
+.chBadge-violet_phoenix{border-color:#d28cff!important;background:rgba(45,15,65,.75)!important}
+body.commentComposerOpen .tabBar{display:none!important}
+#storyViewer.show{position:fixed!important;inset:0!important;z-index:30000!important;touch-action:none!important}
+#storyViewer.show #storyViewerStage{touch-action:none!important}
+/* CreatorHub badge finish: flat, solid individual colors; preserve each original badge artwork/design. */
+.chAwardBadge,.chAwardBadge:before,.chAwardBadge .badgeImageArt,.chAwardBadge .adminGearEmoji{animation:none!important;transition:none!important}
+.chAwardBadge:before{display:none!important;content:none!important;background:none!important}
+.chAwardBadge{background:#343a40!important;box-shadow:none!important}
+.chBadge-founder{background:#8b6a12!important;border-color:#f4c542!important}
+.chBadge-annmaries2026{background:#a52348!important;border-color:#ff9ab7!important}
+.chBadge-cosmic_elite{background:#572c86!important;border-color:#d5a4ff!important}
+.chBadge-heart_creatorhub{background:#8b234d!important;border-color:#ff8eb8!important}
+.chBadge-prismatic{background:#176c70!important;border-color:#71eee2!important}
+.chBadge-staff{background:#454b54!important;border-color:#d0d5dd!important}
+.chBadge-admin{background:#7a5b08!important;border-color:#ffe16b!important}
+.chBadge-developer{background:#155a7c!important;border-color:#81e0ff!important}
+.chBadge-tropical_palms{background:#176443!important;border-color:#7cf0b0!important}
+.chBadge-iced_out{background:#466b86!important;border-color:#d3f5ff!important}
+.chBadge-nebula_crown{background:#59326f!important;border-color:#e3a6ff!important}
+.chBadge-solar_crown{background:#8b4a12!important;border-color:#ffdb72!important}
+.chBadge-emerald_dragon{background:#176b4d!important;border-color:#a8ff94!important}
+.chBadge-ocean_sapphire{background:#164b87!important;border-color:#92eaff!important}
+.chBadge-violet_phoenix{background:#733b82!important;border-color:#ffb0ee!important}
+
+/* New collectible badge colorways: retain the shared badge frame and artwork. */
+.chBadge-dragonflare{background:#b52b24!important;box-shadow:0 0 9px #ff562b88,inset 0 0 0 2px #ffd17b66!important;animation:dragonPulse 2s ease-in-out infinite alternate}
+.chBadge-voidstar{background:#33205f!important;box-shadow:0 0 10px #b78aff88,inset 0 0 0 2px #d7c4ff66!important;animation:voidPulse 2.6s ease-in-out infinite alternate}
+.chBadge-thunderbyte{background:#126c83!important;box-shadow:0 0 9px #49eaff88,inset 0 0 0 2px #c4fbff66!important;animation:thunderPulse 1.8s ease-in-out infinite alternate}
+@keyframes dragonPulse{from{filter:saturate(.9);box-shadow:0 0 4px #ff562b55}to{filter:saturate(1.25);box-shadow:0 0 11px #ff562bbb}}
+@keyframes voidPulse{from{filter:brightness(.85)}to{filter:brightness(1.3)}}
+@keyframes thunderPulse{from{box-shadow:0 0 3px #49eaff55}to{box-shadow:0 0 12px #49eaffcc}}
+.storyCircleName{font-size:9px!important;gap:2px!important;max-width:84px!important;width:84px!important;line-height:1.05!important;white-space:normal!important;overflow:hidden!important;flex-wrap:wrap!important;text-align:center!important;justify-content:center!important}
+.storyCircleName .chAwardBadge{width:10px!important;height:10px!important;min-width:10px!important;flex:0 0 10px!important}
+.storyCircleName .chAwardBadge .badgeImageArt{width:100%!important;height:100%!important;object-fit:contain!important}
+/* Additional verification mark: circular, non-square, distinct from staff's silver check. */
+.chBadge-verified_alt{background:linear-gradient(145deg,#075fbd,#28b9ff)!important;border:1px solid #9be8ff!important;border-radius:50%!important;box-shadow:0 0 8px #23aaff66!important;display:inline-flex;align-items:center;justify-content:center}
+.verifiedAltMark{font-weight:900;font-size:12px;line-height:1;color:#fff;text-shadow:0 1px 2px #00345f}
+/* CreatorHub custom non-square badge silhouettes and story-reply previews */
+.chBadge-creator_orbit,.chBadge-creator_flare,.chBadge-creator_comet{display:inline-flex!important;align-items:center;justify-content:center;width:24px;height:24px;min-width:24px;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;clip-path:none!important;font-size:21px;line-height:1;font-weight:900}
+.chBadge-creator_orbit{color:#ffcc57!important;filter:drop-shadow(0 0 4px #ffb52f99)}
+.chBadge-creator_flare{color:#f27cff!important;filter:drop-shadow(0 0 4px #e45bff99);transform:rotate(-12deg)}
+.chBadge-creator_comet{color:#62e6ff!important;filter:drop-shadow(0 0 4px #25cfff99)}
+.chBadge-verified_alt{width:22px;height:22px;min-width:22px;border-radius:50%!important;background:linear-gradient(145deg,#075fbd,#28b9ff)!important;border:1px solid #9be8ff!important;box-shadow:0 0 8px #23aaff66!important;display:inline-flex;align-items:center;justify-content:center}
+.verifiedAltMark{font-weight:900;font-size:12px;line-height:1;color:#fff;text-shadow:0 1px 2px #00345f}
+.storyReplyPreview{display:block;max-width:220px;margin:0 0 7px;padding:7px;border-left:3px solid #7d70ff;border-radius:9px;background:rgba(125,112,255,.12);overflow:hidden}
+.storyReplyPreviewHead{font-size:11px;font-weight:700;opacity:.82;margin-bottom:5px}
+.storyReplyMedia{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:6px;background:#111}
+.storyReplyStoryText{font-size:12px;line-height:1.35;margin-top:5px;overflow-wrap:anywhere}
+/* CreatorHub refreshed non-square creator badge silhouettes */
+.chBadge-creator_orbit,.badgeArt-orbit{border-radius:50%!important;clip-path:polygon(50% 0%,62% 18%,82% 8%,82% 30%,100% 42%,82% 55%,90% 78%,66% 74%,50% 100%,35% 76%,10% 82%,18% 57%,0% 42%,20% 30%,18% 9%,39% 18%)!important;background:radial-gradient(circle at 35% 25%,#fff7ce,#a66bff 42%,#37128d 78%)!important;border:0!important;box-shadow:0 0 9px #b68cffaa!important}
+.chBadge-creator_flare,.badgeArt-flare{border-radius:0!important;clip-path:polygon(50% 0%,61% 31%,91% 9%,73% 42%,100% 50%,69% 60%,89% 91%,58% 72%,50% 100%,40% 70%,9% 91%,29% 59%,0% 50%,30% 41%,10% 9%,41% 30%)!important;background:linear-gradient(145deg,#fff5a5,#ff8c25 48%,#d51c67)!important;border:0!important;box-shadow:0 0 9px #ff8b44aa!important}
+.chBadge-creator_comet,.badgeArt-comet{border-radius:50% 50% 50% 8%!important;transform:rotate(-35deg);background:linear-gradient(145deg,#d8ffff,#41d9ff 42%,#2450dc)!important;border:1px solid #e2ffff!important;box-shadow:0 0 9px #39d9ff99!important}
+.chBadge-verified_alt,.badgeArt-verifiedAlt{width:22px;height:22px;min-width:22px;border-radius:50%!important;clip-path:none!important;background:linear-gradient(145deg,#075fbd,#28b9ff)!important;border:1px solid #9be8ff!important;box-shadow:0 0 8px #23aaff66!important;display:inline-flex;align-items:center;justify-content:center}
+
+/* CreatorHub badge palette refresh: varied original hues and motion; Staff stays untouched. */
+.chAwardBadge:not(.chBadge-staff):not(.badgeArt-staff){
+  background-size:220% 220%!important;
+  animation:chBadgeColorShift 8s linear infinite!important;
+}
+.chBadge-founder,.badgeArt-founder{--badge-flow:linear-gradient(135deg,#fff0b5,#c28a2c,#6f3515,#f8d98a)!important;background:linear-gradient(135deg,#fff0b5,#c28a2c,#6f3515,#f8d98a)!important;border-color:#ffe8aa!important;}
+.chBadge-annmaries2026,.badgeArt-year26{--badge-flow:linear-gradient(135deg,#d9f4ff,#2684c7,#17406f,#e6f7ff)!important;background:linear-gradient(135deg,#d9f4ff,#2684c7,#17406f,#e6f7ff)!important;border-color:#bcecff!important;}
+.chBadge-admin,.badgeArt-admin{--badge-flow:linear-gradient(135deg,#fff0a8,#e88b18,#a52c14,#ffe29a)!important;background:linear-gradient(135deg,#fff0a8,#e88b18,#a52c14,#ffe29a)!important;border-color:#ffe2a0!important;animation:chBadgeColorShift 6s linear infinite!important;}
+.chBadge-nebula_crown,.badgeArt-cosmic{--badge-flow:linear-gradient(135deg,#15254e,#4265b7,#c3d7ff,#24355d)!important;background:linear-gradient(135deg,#15254e,#4265b7,#c3d7ff,#24355d)!important;}
+.chBadge-solar_crown,.badgeArt-gold{--badge-flow:linear-gradient(135deg,#fff2ad,#f3a52e,#b84b18,#ffe9a0)!important;background:linear-gradient(135deg,#fff2ad,#f3a52e,#b84b18,#ffe9a0)!important;}
+.chBadge-emerald_dragon,.badgeArt-dev{--badge-flow:linear-gradient(135deg,#d7fff2,#168d78,#075047,#b6ffe6)!important;background:linear-gradient(135deg,#d7fff2,#168d78,#075047,#b6ffe6)!important;}
+.chBadge-ocean_sapphire,.badgeArt-prism{--badge-flow:linear-gradient(135deg,#e3f7ff,#2c7ac4,#193d8d,#b6e5ff)!important;background:linear-gradient(135deg,#e3f7ff,#2c7ac4,#193d8d,#b6e5ff)!important;}
+.chBadge-violet_phoenix,.badgeArt-heart{--badge-flow:linear-gradient(135deg,#ffe3c7,#e34d56,#852c66,#ffc5a9)!important;background:linear-gradient(135deg,#ffe3c7,#e34d56,#852c66,#ffc5a9)!important;}
+.chBadge-tropical_palms,.badgeArt-palms{--badge-flow:linear-gradient(135deg,#fff1ce,#c77b38,#386b4a,#f5dca0)!important;background:linear-gradient(135deg,#fff1ce,#c77b38,#386b4a,#f5dca0)!important;}
+.chBadge-iced_out,.badgeArt-iced{--badge-flow:linear-gradient(135deg,#fff,#9bd9f5,#447cba,#e8fbff)!important;background:linear-gradient(135deg,#fff,#9bd9f5,#447cba,#e8fbff)!important;}
+.chBadge-creator_mosaic,.badgeArt-mosaic{--badge-flow:linear-gradient(135deg,#fff0d2,#d36b45,#5b3c78,#ffc9a0)!important;background:linear-gradient(135deg,#fff0d2,#d36b45,#5b3c78,#ffc9a0)!important;}
+.chBadge-creator_spark,.badgeArt-spark{--badge-flow:linear-gradient(135deg,#fff5c2,#e2ad36,#8c5718,#fff0a0)!important;background:linear-gradient(135deg,#fff5c2,#e2ad36,#8c5718,#fff0a0)!important;}
+.chBadge-creator_wave,.badgeArt-wave{--badge-flow:linear-gradient(135deg,#d8fff9,#25a9a4,#155c83,#c7f4ff)!important;background:linear-gradient(135deg,#d8fff9,#25a9a4,#155c83,#c7f4ff)!important;}
+.chBadge-creator_prism,.badgeArt-prismNew{--badge-flow:linear-gradient(135deg,#f5e5ff,#9660cc,#3d5fbd,#d6f4ff)!important;background:linear-gradient(135deg,#f5e5ff,#9660cc,#3d5fbd,#d6f4ff)!important;}
+.chBadge-creator_bloom,.badgeArt-bloom{--badge-flow:linear-gradient(135deg,#fff0f2,#db6e92,#8a3c70,#f9d3b2)!important;background:linear-gradient(135deg,#fff0f2,#db6e92,#8a3c70,#f9d3b2)!important;}
+.chBadge-staff,.badgeArt-staff{animation:none!important;}
+@media(prefers-reduced-motion:reduce){.chAwardBadge:not(.chBadge-staff):not(.badgeArt-staff){animation:none!important}}
+
+/* Premium replacement creator badges: distinct color motion, with the Staff badge left untouched. */
+.chBadge-creator_mosaic .badgeImageArt{animation:chMosaicGlow 4.6s ease-in-out infinite!important;filter:drop-shadow(0 0 3px #c68bff)!important}
+.chBadge-creator_spark .badgeImageArt{animation:chSolarFlare 2.8s ease-in-out infinite!important;filter:drop-shadow(0 0 3px #ff9b36)!important}
+.chBadge-creator_wave .badgeImageArt{animation:chTidalPulse 3.8s ease-in-out infinite!important;filter:drop-shadow(0 0 3px #30e9e7)!important}
+.chBadge-creator_prism .badgeImageArt{animation:chPrismRoyal 5.2s linear infinite!important;filter:drop-shadow(0 0 3px #bda0ff)!important}
+@keyframes chMosaicGlow{0%,100%{filter:drop-shadow(0 0 2px #b65cff) saturate(1.1);transform:scale(1)}50%{filter:drop-shadow(0 0 6px #ffd18a) saturate(1.5);transform:scale(1.06)}}
+@keyframes chSolarFlare{0%,100%{filter:drop-shadow(0 0 2px #ff542e) brightness(1);transform:rotate(-2deg) scale(1)}50%{filter:drop-shadow(0 0 7px #ffe878) brightness(1.15);transform:rotate(2deg) scale(1.08)}}
+@keyframes chTidalPulse{0%,100%{filter:drop-shadow(0 0 2px #00bcd4) hue-rotate(0deg);transform:translateY(0)}50%{filter:drop-shadow(0 0 7px #74ffe6) hue-rotate(18deg);transform:translateY(-1px)}}
+@keyframes chPrismRoyal{0%{filter:drop-shadow(0 0 2px #9a6bff) hue-rotate(0deg)}50%{filter:drop-shadow(0 0 7px #ff9fe8) hue-rotate(45deg)}100%{filter:drop-shadow(0 0 2px #9a6bff) hue-rotate(0deg)}}
+.chBadgeHoldTip{position:absolute;z-index:99999;left:50%;top:calc(100% + 5px);transform:translateX(-50%);padding:3px 6px;border-radius:5px;background:rgba(12,12,20,.68);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.86);font-size:9px;line-height:1.2;font-weight:650;letter-spacing:.1px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #0005;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.chAwardBadge{position:relative!important;overflow:visible!important;touch-action:pan-y}
+@media(prefers-reduced-motion:reduce){.chBadge-creator_mosaic .badgeImageArt,.chBadge-creator_spark .badgeImageArt,.chBadge-creator_wave .badgeImageArt,.chBadge-creator_prism .badgeImageArt{animation:none!important}}
+
+/* ---- Per-badge color-switching animation (same logo art, unique color motion) ---- */
+@keyframes chBadgeHueCycleA{0%{filter:hue-rotate(0deg) saturate(1.15) brightness(1)}33%{filter:hue-rotate(40deg) saturate(1.4) brightness(1.12)}66%{filter:hue-rotate(-25deg) saturate(1.25) brightness(1.05)}100%{filter:hue-rotate(0deg) saturate(1.15) brightness(1)}}
+@keyframes chBadgeHueCycleB{0%{filter:hue-rotate(0deg) saturate(1.1) brightness(1)}50%{filter:hue-rotate(90deg) saturate(1.55) brightness(1.18)}100%{filter:hue-rotate(180deg) saturate(1.1) brightness(1)}}
+@keyframes chBadgeHueCycleC{0%{filter:hue-rotate(0deg) brightness(1)}50%{filter:hue-rotate(-50deg) brightness(1.15) saturate(1.35)}100%{filter:hue-rotate(20deg) brightness(1)}}
+@keyframes chBadgeHueCycleD{0%{filter:hue-rotate(0deg) saturate(1.2)}40%{filter:hue-rotate(60deg) saturate(1.5) brightness(1.1)}80%{filter:hue-rotate(-30deg) saturate(1.3)}100%{filter:hue-rotate(0deg) saturate(1.2)}}
+@keyframes chBadgeBorderGlow{0%,100%{box-shadow:0 2px 7px #0008,inset 0 0 0 2px #ffffff2b,0 0 0 0 transparent}50%{box-shadow:0 2px 10px #0006,inset 0 0 0 2px #ffffff55,0 0 10px var(--badge-glow,#a78bfa88)}}
+
+.chAwardBadge .badgeImageArt,
+.chAwardBadge .adminGearEmoji,
+.chAwardBadge .modShieldEmoji,
+.chAwardBadge .verifiedAltMark{position:relative;z-index:2}
+
+.chBadge-founder .badgeImageArt,.badgeArt-founder .badgeImageArt{animation:chBadgeHueCycleA 5.2s ease-in-out infinite;--badge-glow:#fbbf2488}
+.chBadge-annmaries2026 .badgeImageArt,.badgeArt-year26 .badgeImageArt{animation:chBadgeHueCycleB 6s linear infinite;--badge-glow:#60a5fa88}
+.chBadge-cosmic_elite .badgeImageArt,.badgeArt-unicorn .badgeImageArt{animation:chBadgeHueCycleC 4.8s ease-in-out infinite;--badge-glow:#c084fc88}
+.chBadge-heart_creatorhub .badgeImageArt,.badgeArt-heart .badgeImageArt{animation:chBadgeHueCycleA 3.8s ease-in-out infinite;--badge-glow:#fb718588}
+.chBadge-prismatic .badgeImageArt,.badgeArt-prism .badgeImageArt{animation:chBadgeHueCycleB 4.2s linear infinite;--badge-glow:#e879f988}
+.chBadge-staff .badgeImageArt,.badgeArt-staff .badgeImageArt{animation:chBadgeHueCycleD 5.5s ease-in-out infinite;--badge-glow:#34d39988}
+.chBadge-admin,.badgeArt-admin{animation:chBadgeBorderGlow 2.8s ease-in-out infinite;--badge-glow:#f59e0b99}
+.chBadge-admin .adminGearEmoji{animation:chBadgeHueCycleA 3.2s ease-in-out infinite;display:inline-flex;font-size:13px;filter:drop-shadow(0 0 3px #fbbf24)}
+.chBadge-mod,.badgeArt-mod{background:linear-gradient(145deg,#1e3a5f,#3b82f6,#0ea5e9)!important;animation:chBadgeBorderGlow 3s ease-in-out infinite;--badge-glow:#38bdf899}
+.chBadge-mod .modShieldEmoji{animation:chBadgeHueCycleC 3.6s ease-in-out infinite;display:inline-flex;font-size:12px;filter:drop-shadow(0 0 3px #38bdf8)}
+.chBadge-developer .badgeImageArt,.badgeArt-dev .badgeImageArt{animation:chBadgeHueCycleB 3.4s linear infinite;--badge-glow:#a78bfa99}
+.chBadge-tropical_palms .badgeImageArt,.badgeArt-palms .badgeImageArt{animation:chBadgeHueCycleC 5s ease-in-out infinite;--badge-glow:#4ade8088}
+.chBadge-iced_out .badgeImageArt,.badgeArt-iced .badgeImageArt{animation:chBadgeHueCycleD 4.4s ease-in-out infinite;--badge-glow:#67e8f988}
+.chBadge-nebula_crown .badgeImageArt,.badgeArt-cosmic .badgeImageArt{animation:chBadgeHueCycleB 5.8s linear infinite;--badge-glow:#818cf888}
+.chBadge-solar_crown .badgeImageArt,.badgeArt-gold .badgeImageArt{animation:chBadgeHueCycleA 3.5s ease-in-out infinite;--badge-glow:#facc1588}
+.chBadge-emerald_dragon .badgeImageArt{animation:chBadgeHueCycleC 4.1s ease-in-out infinite;--badge-glow:#34d39988}
+.chBadge-ocean_sapphire .badgeImageArt{animation:chBadgeHueCycleD 4.9s ease-in-out infinite;--badge-glow:#22d3ee88}
+.chBadge-violet_phoenix .badgeImageArt{animation:chBadgeHueCycleB 3.9s linear infinite;--badge-glow:#c084fc88}
+.chBadge-verified_alt .verifiedAltMark{animation:chBadgeHueCycleA 4s ease-in-out infinite;color:#fbbf24;font-weight:900;text-shadow:0 0 4px #f59e0b}
+
+/* Role badges stay visually distinct while sharing the same overall frame design */
+.chBadge-admin{background:linear-gradient(145deg,#3b2f0a,#f59e0b,#b45309)!important}
+.chBadge-developer{background:linear-gradient(145deg,#2e1065,#8b5cf6,#4c1d95)!important}
+.chBadge-staff{background:linear-gradient(145deg,#064e3b,#10b981,#065f46)!important}
+
+@media(prefers-reduced-motion:reduce){
+  .chAwardBadge .badgeImageArt,.chAwardBadge .adminGearEmoji,.chAwardBadge .modShieldEmoji,.chAwardBadge .verifiedAltMark{animation:none!important}
+  .chBadge-admin,.chBadge-mod{animation:none!important}
+}
+
+/* Hold tip stays readable and pinned until dismissed by another click */
+.chBadgeHoldTip{position:absolute;z-index:99999;left:50%;top:calc(100% + 4px);transform:translateX(-50%);padding:2px 7px;border-radius:6px;background:rgba(8,8,16,.82);border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.92);font-size:9px;line-height:1.25;font-weight:700;letter-spacing:.15px;white-space:nowrap;pointer-events:none;box-shadow:0 3px 12px #0007;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.chAwardBadge.badgeNameHeld{z-index:5}
+
+
+/* ---- Cleaner / fancier global + DM layout (support bot polish) ---- */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@400;500;600;700&display=swap");
+
+body,button,input,textarea,select{
+  font-family:"DM Sans","Outfit",system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,.logoText,.authLogo{font-family:"Outfit","DM Sans",system-ui,sans-serif!important}
+
+.messageList{
+  gap:10px!important;
+  padding:18px 14px 12px!important;
+}
+.messageBubble{
+  max-width:78%!important;
+  border-radius:18px 18px 18px 6px!important;
+  padding:11px 15px!important;
+  font-size:14.5px!important;
+  line-height:1.45!important;
+  letter-spacing:.01em;
+  box-shadow:0 4px 18px #00000033;
+  border:1px solid rgba(255,255,255,.06);
+  background:linear-gradient(160deg,#2a2438,#1c1828)!important;
+}
+.messageBubble.mine{
+  border-radius:18px 18px 6px 18px!important;
+  background:linear-gradient(135deg,#9b4dff 0%,#ff3d8b 100%)!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:0 6px 20px #ff3d8b33;
+}
+.messageBubble .msgBody{white-space:pre-wrap;word-break:break-word}
+.messageBubble small{
+  display:flex!important;
+  justify-content:flex-end;
+  gap:6px;
+  margin-top:6px!important;
+  font-size:10px!important;
+  opacity:.65!important;
+  letter-spacing:.02em;
+}
+.messageBubble.botMsg{
+  background:linear-gradient(160deg,#1e2a3a,#15202b)!important;
+  border:1px solid rgba(96,165,250,.22)!important;
+  box-shadow:0 4px 20px #3b82f633;
+  font-family:"Outfit","DM Sans",system-ui,sans-serif!important;
+  font-weight:500;
+  color:#e8f0ff!important;
+}
+.messageBubble.botMsg small{color:#93c5fd!important;opacity:.8!important}
+.typingIndicator{
+  margin:2px 0 10px 8px!important;
+  padding:10px 14px!important;
+  border-radius:16px!important;
+  background:linear-gradient(160deg,#243044,#1a2332)!important;
+  border:1px solid rgba(96,165,250,.25)!important;
+  box-shadow:0 4px 14px #0005;
+}
+.messageComposer{
+  gap:8px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.messageComposer textarea{
+  border-radius:16px!important;
+  padding:11px 14px!important;
+  font-size:15px!important;
+  background:#1a1624!important;
+  border:1px solid rgba(255,255,255,.08)!important;
+}
+.sendMessageButton{
+  border-radius:14px!important;
+  font-weight:700!important;
+  letter-spacing:.02em;
+}
+.threadHead{
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+
+/* ---- Extra polish: bold fancy msgs, DM avatars, story circles, reels hold, notif tab ---- */
+.messageBubble .msgBody,
+.messageBubble{
+  font-family:"Outfit","DM Sans",system-ui,sans-serif!important;
+  font-weight:700!important;
+  letter-spacing:.015em!important;
+}
+.messageBubble.botMsg .msgBody{
+  font-weight:650!important;
+  font-size:14.5px!important;
+}
+
+.msgRow{
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  width:100%;
+  max-width:100%;
+}
+.msgRow.mine{flex-direction:row;justify-content:flex-end}
+.msgRow.theirs{flex-direction:row;justify-content:flex-start}
+.msgRow .messageBubble{max-width:min(78%,calc(100% - 40px))!important}
+.msgAvatarBtn{
+  flex:0 0 28px;
+  width:28px;height:28px;
+  padding:0;border:0;background:transparent;
+  border-radius:50%;
+  overflow:hidden;
+  align-self:flex-end;
+  margin-bottom:2px;
+}
+.msgAvatar,.msgAvatarBtn .avatarPhoto,.msgAvatarBtn .avatarLetter{
+  width:28px!important;height:28px!important;
+  border-radius:50%!important;
+  font-size:11px!important;
+}
+.msgRow.mine .msgAvatarBtn{order:2}
+.msgRow.mine .messageBubble{order:1}
+
+.storyCircleName{
+  font-size:12px!important;
+  font-weight:700!important;
+  max-width:96px!important;
+  gap:4px!important;
+}
+.storyCircleName .chAwardBadge{
+  width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;
+  transform:none!important;margin:0!important;
+}
+.storyCircleName .chAwardBadge b{font-size:9px!important}
+.storyCircleName .chAwardBadge svg,
+.storyCircleName .vBadge{
+  width:14px!important;height:14px!important;
+  min-width:14px!important;
+}
+.storyCircleName .vBadge{transform:translateY(1px)}
+.storyAvatar,.storyRing .avatarPhoto{
+  width:66px!important;height:66px!important;
+}
+.storyCircle small{margin-top:4px}
+
+[data-view="notifications"].hasUnread,
+button[data-view="notifications"].hasUnread{
+  position:relative;
+}
+[data-view="notifications"].hasUnread::after,
+button[data-view="notifications"].hasUnread::after{
+  content:"";
+  position:absolute;
+  top:6px;right:10px;
+  width:8px;height:8px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#ff4fa0,#a64dff);
+  box-shadow:0 0 8px #ff4fa088;
+  pointer-events:none;
+}
+
+.reel.reelFast::after{
+  content:"2×";
+  position:absolute;
+  top:14%;
+  right:12%;
+  z-index:6;
+  font-size:13px;
+  font-weight:800;
+  color:#fff;
+  background:rgba(0,0,0,.45);
+  border:1px solid rgba(255,255,255,.25);
+  padding:4px 8px;
+  border-radius:10px;
+  pointer-events:none;
+  letter-spacing:.04em;
+}
+.reel{touch-action:pan-y}
+
+.notification{
+  transition:opacity .18s ease, transform .18s ease;
+}
+.notification.unread{
+  background:linear-gradient(90deg,rgba(166,77,255,.12),transparent);
+  border-left:3px solid #a64dff;
+}
+
+
+/* Bot badge — realistic metallic chip look */
+.chBadge-bot,.badgeArt-bot{
+  background:linear-gradient(145deg,#1e1b4b 0%,#4338ca 45%,#6366f1 70%,#a5b4fc 100%)!important;
+  border-color:rgba(199,210,254,.85)!important;
+  box-shadow:0 2px 10px #4338ca66,inset 0 0 0 1px #ffffff33!important;
+}
+.chBadge-bot .botBadgeMark{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;
+  filter:drop-shadow(0 1px 2px #0008);
+}
+.chBadge-bot .botBadgeMark svg{display:block}
+
+.reel.reelFast::after{content:"1.5×"}
+
+/* ---- Fancy labels (DMs + global) — less generic system UI ---- */
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&display=swap");
+
+.inboxLabel,
+.notifGroup,
+.fieldLabel,
+.profileTabs button,
+.inboxHead h2,
+.threadPerson b,
+.pageTitle,
+.sectionLabel,
+.liveLabel,
+.cmMeta b{
+  font-family:"Syne","Outfit","DM Sans",system-ui,sans-serif!important;
+  font-weight:800!important;
+  letter-spacing:.04em!important;
+  text-transform:none;
+}
+
+.inboxLabel{
+  font-size:11px!important;
+  letter-spacing:.18em!important;
+  text-transform:uppercase!important;
+  color:transparent!important;
+  background:linear-gradient(90deg,#ff9f6b,#ff4fa0,#a64dff,#5ecbff);
+  background-size:200% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  animation:flow 8s linear infinite;
+  padding:10px 20px 6px!important;
+  opacity:.95;
+}
+
+.notifGroup{
+  font-size:13px!important;
+  letter-spacing:.14em!important;
+  text-transform:uppercase!important;
+  color:#c4b5fd!important;
+  margin:20px 0 10px!important;
+  font-weight:800!important;
+}
+
+.fieldLabel{
+  font-size:11px!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+  color:#b8a9d9!important;
+  margin-top:14px!important;
+}
+
+.messageStatus,
+.messageBubble small,
+.msgRow small{
+  font-family:"Syne","DM Sans",system-ui,sans-serif!important;
+  font-size:9.5px!important;
+  font-weight:650!important;
+  letter-spacing:.08em!important;
+  text-transform:uppercase!important;
+  opacity:.72!important;
+}
+
+.threadPerson b,
+.threadPerson .userTag,
+.inboxHead h2{
+  font-family:"Syne","Outfit",system-ui,sans-serif!important;
+  font-weight:800!important;
+  letter-spacing:.02em!important;
+}
+
+.messageRow b,
+.messageRow .userTag{
+  font-family:"Syne","Outfit",system-ui,sans-serif!important;
+  font-weight:750!important;
+  letter-spacing:.015em!important;
+}
+
+.messageRow small{
+  font-family:"DM Sans",system-ui,sans-serif!important;
+  font-size:12px!important;
+  letter-spacing:.02em;
+  color:#9b93b5!important;
+}
+
+.storyCircleName{
+  font-family:"Syne","Outfit",system-ui,sans-serif!important;
+  font-weight:750!important;
+  letter-spacing:.03em!important;
+  font-size:11.5px!important;
+}
+
+.profileTabs button{
+  letter-spacing:.16em!important;
+  font-size:11px!important;
+}
+
+.muted,.hint,p.muted,p.hint{
+  font-family:"DM Sans",system-ui,sans-serif!important;
+  letter-spacing:.02em;
+  color:#9a91b4!important;
+}
+
+.empty h3,
+.chStaffEmpty b,
+.sheetList button{
+  font-family:"Syne","Outfit",system-ui,sans-serif!important;
+  font-weight:700!important;
+  letter-spacing:.03em;
+}
+
+.sendMessageButton,
+.btnGradient,
+.btnSoft,
+.btnGhost{
+  font-family:"Syne","Outfit",system-ui,sans-serif!important;
+  font-weight:750!important;
+  letter-spacing:.04em!important;
+}
+
+.messageComposer textarea::placeholder{
+  font-family:"DM Sans",system-ui,sans-serif!important;
+  letter-spacing:.03em;
+  color:#7a7396!important;
+  font-weight:500;
+}
+
+.notification span b,
+.notification .userTag{
+  font-family:"Syne","Outfit",system-ui,sans-serif!important;
+  font-weight:750!important;
+}
+
+.notification small{
+  font-family:"Syne",system-ui,sans-serif!important;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  font-size:10px!important;
+  font-weight:650;
+}
+
+/* Slight editorial accent for section chrome */
+.inboxHead h2,
+.threadHead .threadPerson b{
+  background:linear-gradient(100deg,#fff 20%,#e9d5ff 55%,#fbcfe8 90%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+/* Story name: one line, badges ≈ check size */
+.storyCircleName .storyNameLine{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:3px!important;
+  max-width:92px;
+  overflow:hidden;
+  white-space:nowrap;
+}
+.storyCircleName .storyUserLabel{
+  overflow:hidden;text-overflow:ellipsis;max-width:58px;
+  font-size:11px;font-weight:750;
+}
+.storyCircleName .chAwardBadge{
+  width:13px!important;height:13px!important;min-width:13px!important;flex:0 0 13px!important;
+  border-radius:50%!important;margin:0!important;transform:none!important;
+}
+.storyCircleName .chAwardBadge .badgeImageArt,
+.storyCircleName .chAwardBadge img{width:9px!important;height:9px!important}
+.storyCircleName .vBadge, .storyCircleName .storyVerified{
+  width:13px!important;height:13px!important;min-width:13px!important;
+}
+
+/* Mod hammer — larger glyph */
+.chBadge-mod .modHammerEmoji,
+.badgeArt-mod .modHammerEmoji{
+  font-size:17px!important;
+  line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;
+  filter:drop-shadow(0 1px 2px #0008);
+}
+.chBadge-mod,.badgeArt-mod{
+  background:linear-gradient(145deg,#fef3c7,#f59e0b 40%,#b45309 85%)!important;
+  border-color:#fde68a!important;
+}
+
+/* Unique CreatorHub badge shapes (not plain squares) */
+.chBadge-creator_mosaic,.badgeArt-mosaic{
+  border-radius:30% 70% 70% 30% / 30% 30% 70% 70%!important; /* organic pulse */
+  background:radial-gradient(circle at 30% 25%,#e0e7ff,#6366f1 45%,#312e81)!important;
+  border:2px solid #a5b4fc!important;
+  transform:rotate(-8deg);
+}
+.chBadge-creator_spark,.badgeArt-spark{
+  border-radius:50% 50% 50% 50% / 60% 60% 40% 40%!important; /* spotlight */
+  background:radial-gradient(circle at 50% 20%,#fff7ed,#fb923c 40%,#7c2d12)!important;
+  border:2px solid #fdba74!important;
+  clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  border-radius:0!important;
+}
+.chBadge-creator_bloom,.badgeArt-bloom{
+  border-radius:50%!important;
+  background:conic-gradient(from 90deg,#f472b6,#c084fc,#60a5fa,#f472b6)!important;
+  border:2px solid #fbcfe8!important;
+  box-shadow:0 0 12px #e879f966!important;
+}
+.chBadge-creator_wave,.badgeArt-wave{
+  border-radius:40% 60% 40% 60% / 60% 40% 60% 40%!important;
+  background:linear-gradient(135deg,#22d3ee,#3b82f6 50%,#1e3a8a)!important;
+  border:2px solid #7dd3fc!important;
+}
+.chBadge-creator_prism,.badgeArt-prismNew{
+  border-radius:6px!important;
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  background:linear-gradient(160deg,#fbbf24,#a78bfa 50%,#22d3ee)!important;
+  border:0!important;
+  box-shadow:0 0 14px #a78bfa66!important;
+}
+
+.inboxTyping{
+  display:block;
+  color:#c4b5fd!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  letter-spacing:.04em;
+  margin-top:2px;
+}
+.inboxTyping.hidden{display:none!important}
+
+.reel.reelFast::after{content:"1.5×";opacity:.9}
+
+/* Story name: one line, badges ≈ check size */
+.storyCircleName .storyNameLine{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:3px!important;
+  max-width:92px;
+  overflow:hidden;
+  white-space:nowrap;
+}
+.storyCircleName .storyUserLabel{
+  overflow:hidden;text-overflow:ellipsis;max-width:58px;
+  font-size:11px;font-weight:750;
+}
+.storyCircleName .chAwardBadge{
+  width:13px!important;height:13px!important;min-width:13px!important;flex:0 0 13px!important;
+  border-radius:50%!important;margin:0!important;transform:none!important;
+}
+.storyCircleName .chAwardBadge .badgeImageArt,
+.storyCircleName .chAwardBadge img{width:9px!important;height:9px!important}
+.storyCircleName .vBadge, .storyCircleName .storyVerified{
+  width:13px!important;height:13px!important;min-width:13px!important;
+}
+
+.chBadge-mod .modHammerEmoji,
+.badgeArt-mod .modHammerEmoji{
+  font-size:17px!important;
+  line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;
+  filter:drop-shadow(0 1px 2px #0008);
+}
+.chBadge-mod,.badgeArt-mod{
+  background:linear-gradient(145deg,#fef3c7,#f59e0b 40%,#b45309 85%)!important;
+  border-color:#fde68a!important;
+}
+
+.chBadge-creator_mosaic,.badgeArt-mosaic{
+  border-radius:30% 70% 70% 30% / 30% 30% 70% 70%!important;
+  background:radial-gradient(circle at 30% 25%,#e0e7ff,#6366f1 45%,#312e81)!important;
+  border:2px solid #a5b4fc!important;
+}
+.chBadge-creator_spark,.badgeArt-spark{
+  clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  border-radius:0!important;
+  background:radial-gradient(circle at 50% 20%,#fff7ed,#fb923c 40%,#7c2d12)!important;
+  border:0!important;
+}
+.chBadge-creator_bloom,.badgeArt-bloom{
+  border-radius:50%!important;
+  background:conic-gradient(from 90deg,#f472b6,#c084fc,#60a5fa,#f472b6)!important;
+  border:2px solid #fbcfe8!important;
+  box-shadow:0 0 12px #e879f966!important;
+}
+.chBadge-creator_wave,.badgeArt-wave{
+  border-radius:40% 60% 40% 60% / 60% 40% 60% 40%!important;
+  background:linear-gradient(135deg,#22d3ee,#3b82f6 50%,#1e3a8a)!important;
+  border:2px solid #7dd3fc!important;
+}
+.chBadge-creator_prism,.badgeArt-prismNew{
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  border-radius:0!important;
+  background:linear-gradient(160deg,#fbbf24,#a78bfa 50%,#22d3ee)!important;
+  border:0!important;
+  box-shadow:0 0 14px #a78bfa66!important;
+}
+
+.inboxTyping{
+  display:block;
+  color:#c4b5fd!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  letter-spacing:.04em;
+  margin-top:2px;
+}
+.inboxTyping.hidden{display:none!important}
+
+/* Reels: harder snap so you don't skip past one */
+.reelsList{
+  scroll-snap-type:y mandatory!important;
+  scroll-snap-stop:always;
+  -webkit-overflow-scrolling:touch;
+}
+.reel{
+  scroll-snap-align:start!important;
+  scroll-snap-stop:always!important;
+}
+
+/* Post badges + checkmarks smaller */
+.postMeta .chAwardBadge,
+.userTag .chAwardBadge,
+.feedCard .chAwardBadge{
+  width:14px!important;height:14px!important;min-width:14px!important;flex:0 0 14px!important;
+  border-radius:5px!important;
+}
+.postMeta .vBadge,
+.userTag .vBadge{
+  width:13px!important;height:13px!important;
+}
+
+/* Story: full name Instagram-style one line, same badge type as posts (not special circles) */
+.storyCircleName{
+  display:flex!important;
+  justify-content:center;
+  max-width:86px!important;
+}
+.storyCircleName .storyNameLine{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:2px!important;
+  max-width:86px!important;
+  overflow:hidden;
+  white-space:nowrap;
+}
+.storyCircleName .storyUserLabel{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:72px;
+  font-size:11px!important;
+  font-weight:600!important;
+}
+.storyCircleName .chAwardBadge{
+  width:12px!important;height:12px!important;min-width:12px!important;
+  border-radius:4px!important; /* same family as post badges */
+}
+.storyCircleName .vBadge{
+  width:12px!important;height:12px!important;
+}
+
+/* Mod hammer colors */
+.chBadge-mod .modHammerMark svg path:nth-child(1){fill:#8a93a0!important} /* head dark silver */
+.chBadge-mod .modHammerMark svg path:nth-child(2){fill:#111!important} /* grip black */
+.chBadge-mod .modHammerMark svg path:nth-child(3){fill:#c5cdd6!important}
+
+/* Stream Star — static Twitch-like badge (replaces Fan Spark) */
+.chBadge-creator_bloom,.badgeArt-bloom{
+  border-radius:4px!important;
+  clip-path:none!important;
+  background:linear-gradient(160deg,#2a0a4a 0%,#9146FF 48%,#bf94ff 100%)!important;
+  border:1.5px solid #d4b3ff!important;
+  box-shadow:0 0 0 1px #1a0530,0 2px 8px #9146ff55!important;
+  animation:none!important;
+}
+.chBadge-creator_bloom .badgeImageArt{filter:brightness(1.15) saturate(1.1)}
+
+/* Violet Phoenix → dark purple */
+.chBadge-violet_phoenix,.badgeArt-heart.chBadge-violet_phoenix,
+span.chBadge-violet_phoenix{
+  background:radial-gradient(circle at 28% 22%,#c4b5fd,#6d28d9 42%,#2e1065 88%)!important;
+  border-color:#7c3aed!important;
+  box-shadow:0 0 12px #5b21b666!important;
+}
+
+/* ---- Reels speed hold: don't let scroll steal the gesture on edges ---- */
+.reel.reelFast{touch-action:none}
+.reel.reelFast video{pointer-events:none}
+.reel.reelFast::after{
+  content:"1.75×";
+  transition:opacity .15s ease;
+}
+
+/* ---- Story names: full username, no ellipsis dots ---- */
+.storyCircleName,
+.storyCircleName .storyNameLine,
+.storyCircleName .storyUserLabel{
+  max-width:none!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  white-space:nowrap!important;
+}
+.storyCircle{
+  min-width:78px;
+  max-width:110px;
+  align-items:center;
+}
+.storyCircleName{
+  display:flex!important;
+  justify-content:center;
+  width:100%;
+  margin-top:6px!important;
+  font-size:11.5px!important;
+  font-weight:700!important;
+  letter-spacing:.02em;
+}
+.storyCircleName .storyUserLabel{
+  font-size:11.5px!important;
+  font-weight:700!important;
+  color:#f3eefc!important;
+}
+.storyStrip{
+  gap:14px!important;
+  padding:12px 14px 8px!important;
+}
+.storyRing{
+  box-shadow:0 0 0 2px #0b0912,0 0 0 3.5px #c084fc88;
+}
+.storyCircle .storyAvatar,
+.storyRing .avatarPhoto{
+  width:68px!important;height:68px!important;
+}
+
+/* ---- Story locked: block background UI / tab swipes ---- */
+body.storyLocked{
+  overflow:hidden!important;
+  touch-action:none;
+}
+body.storyLocked #app,
+body.storyLocked .bottomNav,
+body.storyLocked .sideNav,
+body.storyLocked #feed,
+body.storyLocked #reelsList{
+  pointer-events:none!important;
+}
+body.storyLocked #storyViewer,
+body.storyLocked #storyViewer *{
+  pointer-events:auto!important;
+}
+
+/* Reply sheet: smoother dismiss */
+.storyReplySheet{
+  transition:transform .2s ease,opacity .2s ease;
+  touch-action:none;
+}
+
+/* ---- Admin badge: don't clip gear ---- */
+.chBadge-admin,
+.badgeArt-admin{
+  overflow:visible!important;
+  clip-path:none!important;
+}
+.chBadge-admin .adminGearEmoji,
+.badgeArt-admin .adminGearEmoji{
+  overflow:visible!important;
+  font-size:14px!important;
+  transform:none!important;
+  line-height:1!important;
+}
+
+/* ---- Inverted badges: plate = old logo tone; glyph carries the motion ---- */
+.chAwardBadge{
+  overflow:visible!important;
+  background:#0e0a18!important;
+  border:1.5px solid rgba(255,255,255,.35)!important;
+  box-shadow:0 2px 10px #000a, inset 0 0 0 1px #ffffff14!important;
+  animation:none!important;
+}
+.chAwardBadge:before{
+  display:none!important;
+}
+.chAwardBadge .badgeImageArt,
+.chAwardBadge img.badgeImageArt{
+  animation:chBadgeColorShift 2.8s linear infinite!important;
+  filter:drop-shadow(0 0 3px #fff6)!important;
+}
+.chAwardBadge b,
+.chAwardBadge .adminGearEmoji,
+.chAwardBadge .modHammerMark,
+.chAwardBadge .botBadgeMark,
+.chAwardBadge .verifiedAltMark{
+  animation:chBadgeColorShift 2.8s linear infinite!important;
+  filter:drop-shadow(0 0 2px #ffffff88);
+}
+
+/* Per-badge inverted plate colors (old logo hues → background) */
+.chBadge-admin,.badgeArt-admin{background:linear-gradient(145deg,#3a2a00,#1a1200)!important;border-color:#f5d76e!important}
+.chBadge-mod,.badgeArt-mod{background:linear-gradient(145deg,#2a1a08,#120a00)!important;border-color:#c5cdd6!important}
+.chBadge-staff,.badgeArt-staff{background:linear-gradient(145deg,#032a2a,#011414)!important;border-color:#34f2d0!important}
+.chBadge-developer,.badgeArt-dev{background:linear-gradient(145deg,#0a1a3a,#050d1c)!important;border-color:#75f6ff!important}
+.chBadge-bot,.badgeArt-bot{background:linear-gradient(145deg,#1a1035,#0c0818)!important;border-color:#a5b4fc!important}
+.chBadge-founder,.badgeArt-founder{background:linear-gradient(145deg,#2a1c05,#140e02)!important;border-color:#e9bd55!important}
+.chBadge-cosmic_elite,.badgeArt-unicorn{background:linear-gradient(145deg,#1a0a30,#0c0418)!important;border-color:#b8ffff!important}
+.chBadge-heart_creatorhub,.badgeArt-heart{background:linear-gradient(145deg,#2a0518,#14020c)!important;border-color:#ff4fc4!important}
+.chBadge-prismatic,.badgeArt-prism{background:linear-gradient(145deg,#1a1020,#0c0810)!important;border-color:#ff4fba!important}
+.chBadge-violet_phoenix{background:linear-gradient(145deg,#1a0a2e,#0d0518)!important;border-color:#6d28d9!important}
+.chBadge-creator_bloom,.badgeArt-bloom{background:linear-gradient(145deg,#1a0a2e,#0a0418)!important;border-color:#9146FF!important}
+.chBadge-creator_mosaic,.badgeArt-mosaic{background:linear-gradient(145deg,#0e1230,#060818)!important;border-color:#6366f1!important}
+.chBadge-creator_spark,.badgeArt-spark{background:linear-gradient(145deg,#2a1205,#140a02)!important;border-color:#fb923c!important}
+.chBadge-creator_wave,.badgeArt-wave{background:linear-gradient(145deg,#051828,#020c14)!important;border-color:#22d3ee!important}
+.chBadge-creator_prism,.badgeArt-prismNew{background:linear-gradient(145deg,#1a1230,#0c0818)!important;border-color:#a78bfa!important}
+
+@keyframes chBadgeColorShift{
+  0%{filter:hue-rotate(0deg) drop-shadow(0 0 2px #fff8)}
+  50%{filter:hue-rotate(40deg) drop-shadow(0 0 4px #ffb8)}
+  100%{filter:hue-rotate(0deg) drop-shadow(0 0 2px #fff8)}
+}

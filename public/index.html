@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0912">
+<title>CreatorHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Grand+Hotel&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="chGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".35" stop-color="#ffd54a"/><stop offset=".7" stop-color="#f0a818"/><stop offset="1" stop-color="#c47a06"/></linearGradient>
+</defs></svg>
+
+<aside class="sidebar">
+  <button class="logo" onclick="show('feed')" aria-label="CreatorHub home"><span class="logoText">CreatorHub</span><span class="logoMark">C</span></button>
+  <nav class="sideNav">
+    <button data-view="feed" onclick="show('feed')"><i data-icon="home"></i><span>Home</span></button>
+    <button onclick="show('discover',{focusSearch:true})"><i data-icon="search"></i><span>Search</span></button>
+    <button data-view="discover" onclick="show('discover')"><i data-icon="explore"></i><span>Explore</span></button>
+    <button data-view="reels" onclick="show('reels')"><i data-icon="reels"></i><span>Reels</span></button>
+    <button data-view="messages" onclick="show('messages')"><span class="navIcon"><i data-icon="send"></i><b id="dmBadge" class="navBadge hidden"></b></span><span>Messages</span></button>
+    <button data-view="notifications" onclick="show('notifications')"><span class="navIcon"><i data-icon="heart"></i><b id="notifDot" class="navDot hidden"></b></span><span>Notifications</span></button>
+    <button onclick="openPost()"><i data-icon="plus"></i><span>Create</span></button>
+    <button onclick="openLiveStart()" class="navLive"><i data-icon="live"></i><span>Go Live</span></button>
+    <button data-view="profile" onclick="show('profile')"><i data-icon="user"></i><span>Profile</span></button>
+  </nav>
+  <div id="accountArea" class="sideAccount"></div>
+</aside>
+
+<header class="mobileTop">
+  <button class="logo" onclick="show('feed')"><span class="logoText">CreatorHub</span></button>
+  <div class="mobileTopActions">
+    <button onclick="openLiveStart()" aria-label="Go live"><i data-icon="live"></i></button>
+    <button onclick="openPost()" aria-label="Upload"><i data-icon="plus"></i></button>
+    <button onclick="show('messages')" aria-label="Messages"><span class="navIcon"><i data-icon="send"></i><b id="mDmBadge" class="navBadge hidden"></b></span></button>
+  </div>
+</header>
+
+<main>
+  <section id="feed">
+    <div class="feedLayout">
+      <div class="feedColumn">
+        <div id="storyStrip" class="storyStrip"></div>
+        <div id="liveNow" class="liveNow"></div>
+        <div id="suggestStrip" class="suggestStrip"></div>
+        <div id="pendingPosts"></div><div id="feedList" class="feedList"></div><div id="feedSentinel" class="feedSentinel"></div>
+        <div id="feedEmpty" class="empty" style="display:none"><div class="emptyIcon"><i data-icon="camera"></i></div><h2 class="shineText">Welcome to CreatorHub</h2><p class="muted">Be the first person to share something.</p><button class="btnGradient" onclick="openPost()">Create your first post</button></div>
+      </div>
+      <aside id="rightRail" class="rightRail"></aside>
+    </div>
+  </section>
+
+  <section id="discover" class="hidden">
+    <div class="searchWrap"><i data-icon="search"></i><input id="searchInput" class="search" placeholder="Search" autocomplete="off" autocapitalize="off"></div>
+    <div id="searchResults" class="peopleList"></div>
+    <div id="exploreGrid"></div>
+  </section>
+
+  <section id="reels" class="hidden"><div id="reelsList" class="reelsList"></div></section>
+
+  <section id="notifications" class="hidden"><h1 class="pageTitle">Notifications</h1><div id="notificationList"></div></section>
+
+  <section id="messages" class="hidden"><div class="dmShell"><div id="messageInbox" class="messageInbox"></div><div id="messageThread" class="messageThread hidden"></div></div></section>
+
+  <section id="profile" class="hidden"><div id="profileCard" class="profile"></div><div id="myPosts" class="profilePosts"></div></section>
+  <section id="userProfile" class="hidden"><div id="userProfileCard" class="profile"></div><div id="userPosts" class="profilePosts"></div></section>
+</main>
+
+<nav class="tabBar">
+<button data-view="feed" onclick="show('feed')" aria-label="Home"><i data-icon="home"></i></button>
+<button data-view="discover" onclick="show('discover')" aria-label="Explore"><i data-icon="search"></i></button>
+<button data-view="notifications" onclick="show('notifications')" aria-label="Activity"><span class="navIcon"><i data-icon="heart"></i><b id="notifDot" class="navDot hidden"></b></span></button>
+<button data-view="reels" onclick="show('reels')" aria-label="Reels"><i data-icon="reels"></i></button>
+<button data-view="messages" onclick="show('messages')" aria-label="DM"><i data-icon="send"></i><b id="mDmBadge" class="navBadge hidden"></b></button>
+<button data-view="profile" onclick="show('profile')" id="tabProfile" aria-label="Profile"><i data-icon="user"></i></button>
+</nav>
+
+<!-- Create post -->
+<div id="postModal" class="modal"><div class="box postBox">
+  <div class="boxHead"><button class="iconBtn" onclick="closePost()" aria-label="Close"><i data-icon="close"></i></button><b>Create new post</b><button id="postButton" class="linkBtn" onclick="createPost()">Share</button></div>
+  <div class="postCreate">
+    <div id="preview" class="mediaPreview"><div class="pickerEmpty"><i data-icon="image"></i><span>Drag photos and videos here</span></div></div>
+    <div class="postCreateSide">
+      <div class="mediaActionRow"><button type="button" class="btnGradient" onclick="document.getElementById('mediaInput').click()">Select from device</button><button type="button" class="btnSoft" onclick="document.getElementById('cameraInput').click()"><i data-icon="camera"></i> Camera</button></div>
+      <input id="mediaInput" class="nativeMediaInput" type="file" accept="image/*,video/*" onchange="choosePostMedia(event)"><input id="cameraInput" class="nativeMediaInput" type="file" accept="image/*,video/*" capture="environment" onchange="choosePostMedia(event)">
+      <textarea id="caption" maxlength="2200" placeholder="Write a caption… use @mentions and #hashtags"></textarea><small id="captionCount" class="captionCount">0/2,200</small>
+      <div id="postError" class="authError"></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- Post detail -->
+<div id="postDetailModal" class="modal cv"><button class="modalClose" onclick="closePostDetail()" aria-label="Close"><i data-icon="close"></i></button><div id="postDetailBody" class="postDetail cvPanel"></div></div>
+
+<!-- Generic sheet (menus, follower lists, recovery codes) -->
+<div id="sheetModal" class="modal sheetModal"><div class="sheet"><div id="sheetBody"></div></div></div>
+
+<!-- Edit profile -->
+<div id="editProfileModal" class="modal"><div class="box editBox">
+  <div class="boxHead"><button class="iconBtn" onclick="closeEditProfile()" aria-label="Close"><i data-icon="close"></i></button><b>Edit profile</b><span></span></div>
+  <div class="editTop"><div id="editAvatarPreview"></div><label class="linkBtn avatarChoose">Change photo<input type="file" accept="image/*" onchange="chooseAvatar(event)"></label></div>
+  <label class="fieldLabel">Username<input id="editUsername" maxlength="20" autocomplete="off"></label>
+  <p class="hint">You can change your username once every 3 days.</p>
+  <label class="fieldLabel">Bio<textarea id="editBio" maxlength="160" rows="3" placeholder="Tell people a little about you…"></textarea></label>
+  <div class="bioStyleRow"><select id="bioFont" aria-label="Bio font"></select><label class="bioColorWrap" title="Bio text color"><input type="color" id="bioColor" value="#ffffff" aria-label="Bio text color"></label><button type="button" id="bioColorReset" class="bioReset">Auto</button><button type="button" id="bioBold" class="bioBoldBtn" aria-pressed="false" aria-label="Bold bio">B</button></div>
+  <div class="fieldLabel">Name color<input type="hidden" id="nameColor" value="default"><div id="nameColorPicker" class="nameColorPicker"></div><p class="hint">Pick a preset, one of the 5 animated styles, or any custom colour. Very dark colours are brightened so your name stays readable. Everyone sees it in comments, lives, stories and messages.</p></div>
+  <section id="badgeInventoryEditor" class="badgeInventoryEditor" aria-label="Badge inventory"></section>
+  <label class="privacyToggle"><span><b>Private account</b><small>Only followers can see your posts.</small></span><input id="privateAccount" type="checkbox" class="switch"></label>
+  <details class="pwDetails"><summary>Change password</summary>
+    <label class="fieldLabel">Current password<input id="currentPassword" type="password" autocomplete="current-password"></label>
+    <label class="fieldLabel">New password<input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+  </details>
+  <div id="editError" class="authError"></div>
+  <button id="saveProfileButton" class="btnGradient full" onclick="saveProfile()">Submit</button>
+  <button class="btnDanger full" onclick="logout()">Log out</button>
+</div></div>
+
+<!-- Auth -->
+<div id="authModal" class="modal"><div class="box authbox">
+  <button class="modalX" onclick="closeAuth()" aria-label="Close"><i data-icon="close"></i></button>
+  <div class="authLogo">CreatorHub</div>
+  <p id="authSubtitle" class="muted center">Welcome back! Log in with your username.</p>
+  <input id="authUsername" autocomplete="username" placeholder="Username" autocapitalize="off" onkeydown="if(event.key==='Enter')document.getElementById('authPassword').focus()">
+  <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter')submitAuth()">
+  <button id="authButton" class="btnGradient full" onclick="submitAuth()">Log in</button>
+  <div id="authError" class="authError center"></div>
+  <div class="authDivider"><span>OR</span></div>
+  <button id="authSwitch" class="textButton" onclick="toggleAuth()">Don't have an account? <b>Sign up</b></button>
+</div></div>
+
+<!-- Go live -->
+<div id="liveStartModal" class="modal"><div class="box liveStartBox">
+  <button class="modalX" onclick="closeLiveStart()" aria-label="Close"><i data-icon="close"></i></button>
+  <div class="liveStartHero"><span class="livePill big">LIVE</span></div>
+  <h2 class="center">Go live</h2><p class="muted center">Share a moment with your followers in real time. They can join, comment and send reactions.</p>
+  <input id="liveTitle" maxlength="80" placeholder="What are you going live about?">
+  <label class="livePermission"><span><i data-icon="camera"></i> Camera</span><input id="liveCamera" type="checkbox" class="switch" checked></label>
+  <label class="livePermission"><span><i data-icon="mic"></i> Microphone</span><input id="liveMic" type="checkbox" class="switch" checked></label>
+  <div id="liveStartError" class="authError"></div>
+  <button class="btnLive full" onclick="startLive()">Start live video</button>
+</div></div>
+
+<!-- Live room: full-screen video, comments float over it and fade after 13s -->
+<div id="liveModal" class="modal liveModal"><div class="liveShell">
+  <div class="liveStage">
+    <video id="liveVideo" class="liveVideo" autoplay playsinline muted></video>
+    <div id="liveVideoFallback" class="liveVideoFallback hidden"></div>
+    <div class="liveShadeTop"></div><div class="liveShadeBottom"></div>
+    <div class="liveTopOverlay"><span class="livePill">LIVE</span><button type="button" id="liveViewerCount" class="liveViewers" onclick="openLiveViewers()" aria-label="See who is watching">0</button><div id="liveHostLabel" class="liveHost"></div><button id="liveEndButton" class="liveClose" onclick="requestLeaveLive()" aria-label="Close"><i data-icon="close"></i></button></div>
+    <div id="liveTitleLabel" class="liveTitleLabel"></div>
+    <div id="liveHearts" class="liveHearts"></div>
+    <div class="liveSideBtns">
+      <button class="liveRound hostOnly" onclick="toggleLiveCamera()" aria-label="Camera"><i data-icon="camera"></i></button>
+      <button class="liveRound hostOnly" onclick="toggleLiveMic()" aria-label="Microphone"><i data-icon="mic"></i></button>
+      <div class="liveReactionPicker" role="group" aria-label="Reaction"><button type="button" class="reactionChoice active" data-reaction="heart" onclick="setLiveReaction('heart');sendLiveHeart()">❤️</button><button type="button" class="reactionChoice" data-reaction="fire" onclick="setLiveReaction('fire');sendLiveHeart()">🔥</button></div>
+    </div>
+    <div id="liveViewersBackdrop" class="liveViewersBackdrop" onclick="closeLiveViewers()"></div>
+    <div id="liveViewersSheet" class="liveViewersSheet" role="dialog" aria-label="Viewers"><div class="lvHead"><b id="liveViewersTitle">Watching</b><button type="button" onclick="closeLiveViewers()" aria-label="Close"><i data-icon="close"></i></button></div><div id="liveViewersList" class="lvList"></div></div>
+    <div class="liveBottom">
+      <div id="liveEvents" class="liveEvents" aria-live="polite"></div>
+      <div class="liveComposer"><input id="liveComment" maxlength="500" placeholder="Add a comment…" enterkeyhint="send" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();sendLiveComment()}"><button class="liveSend" onmousedown="event.preventDefault()" onclick="sendLiveComment()">Send</button></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- Story composer + viewer -->
+<div id="storyModal" class="modal"><div class="box storyBox">
+  <div class="boxHead"><button class="iconBtn" onclick="closeStoryComposer()" aria-label="Close"><i data-icon="close"></i></button><b>Add to your story</b><span></span></div>
+  <div id="storyPreview" class="storyComposerPreview"><div class="storyPlaceholder">Choose a photo or video</div></div>
+  <div class="mediaActionRow"><button type="button" class="btnSoft" onclick="document.getElementById('storyGalleryInput').click()"><i data-icon="image"></i> Gallery</button><button type="button" class="btnSoft" onclick="document.getElementById('storyCameraInput').click()"><i data-icon="camera"></i> Camera</button></div>
+  <input id="storyInput" class="nativeMediaInput" type="file" accept="image/*,video/*" onchange="previewStory(event)"><input id="storyGalleryInput" class="nativeMediaInput" type="file" accept="image/*,video/*" onchange="copyStoryFile(event)"><input id="storyCameraInput" class="nativeMediaInput" type="file" accept="image/*,video/*" capture="environment" onchange="copyStoryFile(event)">
+  <textarea id="storyText" maxlength="180" rows="2" placeholder="Add text…" oninput="updateStoryTextPreview()"></textarea>
+  <div id="storyError" class="authError"></div>
+  <button id="storyButton" class="btnGradient full" onclick="createStory()">Share to story</button>
+</div></div>
+<div id="storyViewer" class="modal storyViewerModal"><div class="storyViewerBox"><div id="storyViewerStage" class="storyViewerStage"></div><div id="storyViewersSheet" class="storyViewersSheet"></div></div></div>
+
+<!-- Calls -->
+<div id="callModal" class="modal"><div class="callBox"><div class="callTop"><b id="callName"></b><span id="callStatus">Calling…</span></div><video id="remoteCallVideo" autoplay playsinline></video><video id="localCallVideo" autoplay playsinline muted></video><div class="callControls"><button class="roundBtn" onclick="toggleCallMic()" aria-label="Mic"><i data-icon="mic"></i></button><button class="roundBtn" onclick="toggleCallCamera()" aria-label="Camera"><i data-icon="video"></i></button><button class="roundBtn end" onclick="endCall()" aria-label="End"><i data-icon="phone"></i></button></div></div></div>
+<div id="incomingCall" class="incomingCall"><div id="incomingCallBody" class="incomingBody"></div><button class="roundBtn end" onclick="answerIncoming(false)" aria-label="Decline"><i data-icon="close"></i></button><button class="roundBtn accept" onclick="answerIncoming(true)" aria-label="Accept"><i data-icon="phone"></i></button></div>
+
+<div id="transientNotifications" class="transientNotifications" aria-live="polite" aria-atomic="true"></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
