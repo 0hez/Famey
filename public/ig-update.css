@@ -202,3 +202,36 @@ body.igCamOpen{overflow:hidden}
 
 /* ===== 10. Trim: playhead shows where the video is right now ===== */
 .igTrimHead{position:absolute;top:0;bottom:0;left:0;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px #0008,0 0 8px #0008;pointer-events:none;z-index:3}
+
+/* ===== 11. After a photo / video is taken: Instagram-style screen ===== */
+.igRev{background:#0b0e16}
+.igRevStage{inset:0 0 calc(env(safe-area-inset-bottom,0px) + 96px) 0!important;border-radius:22px;overflow:hidden;background:#000}
+.igRevStage img,.igRevStage video{object-fit:cover!important}
+.igRevX{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 14px);width:48px;height:48px;border-radius:50%;border:0;background:#2b2d34cc;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.igRevX svg{width:26px;height:26px}
+.igRevSide{top:calc(env(safe-area-inset-top,0px) + 14px)!important;right:12px!important;gap:12px!important}
+.igRevSide button{width:auto!important}
+.igRevSide .ico{width:48px;height:48px;background:#2b2d34cc}
+.igRevSide .ico svg{width:26px;height:26px}
+.igRevSide .ico svg[viewBox="0 0 40 24"]{width:30px}
+.igRevSide em{display:none}
+.igRevFxName{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:26px;font-weight:800;text-shadow:0 2px 14px #000;opacity:0;transition:opacity .2s;pointer-events:none}
+.igRevFxName.show{opacity:1}
+.igRevFilters{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 96px + 62px);padding:0 14px}
+.igRevCap{position:absolute!important;left:12px;right:12px;width:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 96px + 10px);
+  background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:8px 6px!important;font-size:17px!important;font-weight:600!important;text-shadow:0 1px 8px #000b}
+.igRevBottom{left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom,0px));box-sizing:border-box;padding:0 14px env(safe-area-inset-bottom,0px)!important;
+  background:#0b0e16!important;flex-direction:row!important;align-items:center;gap:12px!important}
+.igRevPill{flex:1 1 auto;height:56px;border:0;border-radius:999px;background:#2e3139;color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 14px 0 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.igRevAv{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;background:#555;display:block;margin-right:auto}
+.igRevAv *{width:100%!important;height:100%!important;min-width:0!important;border-radius:50%!important;object-fit:cover;border:0!important}
+.igRevPill>span:last-child{margin-right:auto;padding-right:38px}
+.igRevGo{flex:none;width:58px;height:58px;border-radius:50%;border:0;background:#4a5cf7;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.igRevGo svg{width:28px;height:28px}
+.igRevPill:active,.igRevGo:active{transform:scale(.97)}
+.igTrimBar{background:#0b0e16!important;border-radius:22px 22px 0 0;padding-top:20px!important}
+
+/* ===== 12. Activity heart lights up while there is something new (goes back to normal once you open it) ===== */
+[data-view="notifications"].igLit svg,[data-view="notifications"].igLit svg *{fill:#ff3040!important;stroke:#ff3040!important;color:#ff3040!important}
+[data-view="notifications"].igLit svg{filter:drop-shadow(0 0 7px #ff304099);animation:igHeartPop .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes igHeartPop{0%{transform:scale(.7)}60%{transform:scale(1.3)}100%{transform:scale(1)}}

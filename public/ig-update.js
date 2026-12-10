@@ -143,7 +143,7 @@ function camBuild(){
   sh.addEventListener("pointerdown",e=>{e.preventDefault();try{sh.setPointerCapture(e.pointerId)}catch(_){}isRec=false;refY=e.clientY;clearTimeout(holdT);
     holdT=setTimeout(()=>{if(CAM.counting||CAM.boom||CAM.layout)return;isRec=camRecStart()},380)});
   /* while holding to record: slide finger UP to zoom in, back DOWN to zoom out */
-  sh.addEventListener("pointermove",e=>{if(!isRec)return;const dy=refY-e.clientY;CAM.zoomT=Math.max(1,Math.min(5,1+Math.max(0,dy)/(innerHeight*.4)*4))});
+  sh.addEventListener("pointermove",e=>{if(!isRec)return;const dy=refY-e.clientY-60;CAM.zoomT=Math.max(1,Math.min(5,1+Math.max(0,dy)/(innerHeight*.5)*4))});
   const up=e=>{clearTimeout(holdT);if(isRec){isRec=false;camRecStop()}else if(e.type==="pointerup")camShutterTap()};
   sh.addEventListener("pointerup",up);sh.addEventListener("pointercancel",up);
   sh.addEventListener("contextmenu",e=>e.preventDefault());
@@ -220,7 +220,7 @@ async function camStart(){
     CAM.flash=false;CAM.torch=false;CAM.zoom=CAM.zoomT=1;
     try{
       const tr=s.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};CAM.torch=!!caps.torch;
-      if(caps.zoom&&typeof caps.zoom.min==="number")await tr.applyConstraints({advanced:[{zoom:caps.zoom.min}]}).catch(()=>{});
+      if(CAM.facing==="environment"&&caps.zoom&&typeof caps.zoom.min==="number")await tr.applyConstraints({advanced:[{zoom:caps.zoom.min}]}).catch(()=>{});
     }catch(_){}
     $q("#igCamFlash",CAM.ov).innerHTML=ICON.boltOff;
     if(!CAM.raf)CAM.raf=requestAnimationFrame(camLoop);
@@ -368,21 +368,26 @@ window.openStoryComposer=()=>camOpen("story");
 /* ---------- Review screen (like Instagram): filters, Trim button (videos), speed, caption, ONE button to share ---------- */
 ICON.cut='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 18M8.6 16.4L20 6"/></svg>';
 ICON.arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+ICON.sparkle='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/><path d="M17.5 12l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>';
 const SPEEDS=[1,.5,2];
-const REV={ov:null,file:null,url:"",mode:"story",isVideo:false,filter:0,speed:1,start:0,end:0,dur:0,busy:false,loop:0,headRaf:0,thumbsId:0,thumbsUrl:"",snap:null,drag:false};
+const REV={ov:null,file:null,url:"",mode:"story",isVideo:false,filter:0,speed:1,start:0,end:0,dur:0,busy:false,loop:0,headRaf:0,fxOpen:false,fxT:0,thumbsId:0,thumbsUrl:"",snap:null,drag:false};
 function revBuild(){
   if(REV.ov)return REV.ov;
   const ov=document.createElement("div");ov.id="igRev";ov.className="igRev";ov.hidden=true;
   ov.innerHTML=`<div class="igRevStage" id="igRevStage"></div>
-  <div class="igRevTop"><button type="button" class="igCamBtn" id="igRevBack" aria-label="Back">${ICON.back}</button></div>
+  <button type="button" class="igRevX" id="igRevBack" aria-label="Close">${ICON.x}</button>
   <div class="igRevSide" id="igRevSide">
-    <button type="button" id="igRevTrimBtn" hidden><span class="ico">${ICON.cut}</span><em>Trim</em></button>
-    <button type="button" id="igRevSpeedBtn" hidden><span class="ico"><b id="igRevSpeedT">1x</b></span><em>Speed</em></button>
+    <button type="button" id="igRevAa" aria-label="Add text"><span class="ico">${ICON.aa}</span></button>
+    <button type="button" id="igRevFxBtn" aria-label="Filters"><span class="ico">${ICON.sparkle}</span></button>
+    <button type="button" id="igRevTrimBtn" aria-label="Trim" hidden><span class="ico">${ICON.cut}</span></button>
+    <button type="button" id="igRevSpeedBtn" aria-label="Speed" hidden><span class="ico"><b id="igRevSpeedT">1x</b></span></button>
   </div>
+  <div class="igRevFxName" id="igRevFxName"></div>
+  <div class="igRevFilters" id="igRevFilters" hidden></div>
+  <input class="igRevCap" id="igRevCap" type="text" placeholder="Add a caption…" maxlength="300" enterkeyhint="done" autocomplete="off">
   <div class="igRevBottom" id="igRevBottom">
-    <div class="igRevFilters" id="igRevFilters"></div>
-    <input class="igRevCap" id="igRevCap" type="text" placeholder="Add a caption…" maxlength="300" enterkeyhint="done" autocomplete="off">
-    <button type="button" class="igRevSendBtn" id="igRevSend"><span id="igRevSendT">Your story</span>${ICON.arrow}</button>
+    <button type="button" class="igRevPill" id="igRevSend"><span class="igRevAv" id="igRevAv"></span><span id="igRevSendT">Your story</span></button>
+    <button type="button" class="igRevGo" id="igRevGo" aria-label="Share">${ICON.arrow}</button>
   </div>
   <div class="igTrimBar" id="igTrimBar" hidden>
     <div class="igTrimInfo" id="igTrimInfo">0:00</div>
@@ -392,7 +397,9 @@ function revBuild(){
   <div class="igRevBusy" id="igRevBusy" hidden><div><i></i><span id="igRevBusyT">Processing…</span></div></div>`;
   document.body.appendChild(ov);REV.ov=ov;
   $q("#igRevBack",ov).onclick=()=>{if(REV.busy)return;const m=REV.mode;revClose();camOpen(m)};
-  $q("#igRevFilters",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;REV.filter=+b.dataset.i;CAM.filter=REV.filter;revFilterUI()});
+  $q("#igRevFilters",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;REV.filter=+b.dataset.i;CAM.filter=REV.filter;revFilterUI(true)});
+  $q("#igRevAa",ov).onclick=()=>$q("#igRevCap",ov).focus();
+  $q("#igRevFxBtn",ov).onclick=()=>{REV.fxOpen=!REV.fxOpen;revChrome(true)};
   $q("#igRevSpeedBtn",ov).onclick=()=>{
     REV.speed=SPEEDS[(SPEEDS.indexOf(REV.speed)+1)%SPEEDS.length];$q("#igRevSpeedT",ov).textContent=REV.speed+"x";
     const m=$q("#igRevMedia",ov);if(m)m.playbackRate=REV.speed;
@@ -402,13 +409,29 @@ function revBuild(){
   $q("#igTrimDone",ov).onclick=trimClose;
   ov.querySelectorAll(".igTrimSel .h").forEach(h=>h.addEventListener("pointerdown",trimDragStart));
   $q("#igTrimTrack",ov).addEventListener("pointerdown",trimScrub);
-  $q("#igRevSend",ov).onclick=revSend;
+  $q("#igRevSend",ov).onclick=revSend;$q("#igRevGo",ov).onclick=revSend;
   $q("#igRevCap",ov).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
+  /* swipe left / right on the picture to change filter, like Instagram */
+  (function(){
+    let g=null;const st=$q("#igRevStage",ov);
+    st.addEventListener("touchstart",e=>{g=null;if(e.touches.length!==1||REV.busy)return;const t=e.touches[0];g={x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY}},{passive:true});
+    st.addEventListener("touchmove",e=>{if(g&&e.touches[0]){g.lx=e.touches[0].clientX;g.ly=e.touches[0].clientY}},{passive:true});
+    st.addEventListener("touchend",()=>{
+      if(!g)return;const d=g;g=null;const dx=d.lx-d.x,dy=d.ly-d.y;
+      if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.7){const n=FILTERS.length;REV.filter=(REV.filter+(dx<0?1:-1)+n)%n;CAM.filter=REV.filter;revFilterUI(true)}
+    },{passive:true});
+  })();
   return ov;
 }
-function revFilterUI(){
+function revChrome(on){
+  const ov=REV.ov;["igRevBottom","igRevSide","igRevCap"].forEach(i=>{$q("#"+i,ov).hidden=!on});
+  $q("#igRevFilters",ov).hidden=!(on&&REV.fxOpen);$q("#igRevFxBtn",ov).classList.toggle("on",!!REV.fxOpen);
+}
+function revFilterUI(flash){
   const ov=REV.ov;ov.querySelectorAll("#igRevFilters button").forEach(b=>b.classList.toggle("on",+b.dataset.i===REV.filter));
   const m=$q("#igRevMedia",ov);if(m)m.style.setProperty("filter",fCss(FILTERS[REV.filter]));
+  const on=$q("#igRevFilters button.on",ov);if(on&&on.scrollIntoView&&!$q("#igRevFilters",ov).hidden)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(_){}
+  if(flash===true){const n=$q("#igRevFxName",ov);n.textContent=FILTERS[REV.filter].n;n.classList.add("show");clearTimeout(REV.fxT);REV.fxT=setTimeout(()=>n.classList.remove("show"),900)}
 }
 function revBusy(on,t){const ov=REV.ov;if(!ov)return;$q("#igRevBusy",ov).hidden=!on;if(t)$q("#igRevBusyT",ov).textContent=t}
 function revClose(){
@@ -446,7 +469,8 @@ function reviewOpen(file,mode,secs){
   $q("#igRevCap",ov).value="";
   $q("#igRevTrimBtn",ov).hidden=true;$q("#igRevTrimBtn",ov).classList.remove("on");
   $q("#igRevSpeedBtn",ov).hidden=true;$q("#igRevSpeedT",ov).textContent="1x";
-  $q("#igTrimBar",ov).hidden=true;$q("#igRevBottom",ov).hidden=false;$q("#igRevSide",ov).hidden=false;
+  $q("#igTrimBar",ov).hidden=true;REV.fxOpen=false;revChrome(true);
+  try{$q("#igRevAv",ov).innerHTML=typeof avatarHTML==="function"?avatarHTML(currentUser,""):""}catch(_){}
   revBusy(false);ov.hidden=false;document.body.classList.add("igCamOpen");revFilterUI();
   if(REV.isVideo){
     const m=$q("#igRevMedia",ov);
@@ -473,7 +497,7 @@ function trimUI(){
 function trimOpen(){
   const ov=REV.ov;if(!REV.dur)return;
   REV.snap={s:REV.start,e:REV.end};
-  $q("#igRevBottom",ov).hidden=true;$q("#igRevSide",ov).hidden=true;$q("#igTrimBar",ov).hidden=false;
+  revChrome(false);$q("#igTrimBar",ov).hidden=false;
   trimUI();if(REV.thumbsUrl!==REV.url){REV.thumbsUrl=REV.url;revThumbs()}
   if(!REV.headRaf)REV.headRaf=requestAnimationFrame(trimHeadLoop);
 }
@@ -497,7 +521,7 @@ function trimScrub(e){
   tr.addEventListener("pointermove",mv);tr.addEventListener("pointerup",up);tr.addEventListener("pointercancel",up);
 }
 function trimClose(){
-  const ov=REV.ov;$q("#igTrimBar",ov).hidden=true;$q("#igRevBottom",ov).hidden=false;$q("#igRevSide",ov).hidden=false;
+  const ov=REV.ov;$q("#igTrimBar",ov).hidden=true;revChrome(true);
   const trimmed=REV.start>.05||REV.end<REV.dur-.05;$q("#igRevTrimBtn",ov).classList.toggle("on",trimmed);
   const m=$q("#igRevMedia",ov);if(m){try{m.currentTime=REV.start}catch(_){}m.play().catch(()=>{})}
 }
@@ -650,13 +674,23 @@ function igWrapDelete(){
 }
 igWrapDelete();setTimeout(igWrapDelete,1500);
 
-const BUB={el:null,items:[],seen:new Set(),prev:{like:0,follow:0,comment:0},view:""};
+const BUB={el:null,items:[],seen:new Set(),prev:{like:0,follow:0,comment:0},view:"",uid:"",drawn:false};
 const BUB_SVG={
   like:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.5c2.1 0 3.8 1.2 5.6 3.3 1.8-2.1 3.5-3.3 5.6-3.3 3.7 0 5.5 3.9 4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
-  follow:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c0-4.7 3.8-8 8.5-8s8.5 3.300 8.5 8z"/></svg>',
-  comment:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.500C6.200 2.500 1.800 6.400 1.800 11.300c0 2.600 1.300 4.900 3.300 6.500L4 21.800l4.300-2.200c1.100.3 2.400.5 3.700.5 5.800 0 10.200-3.900 10.200-8.800S17.800 2.500 12 2.500z"/></svg>'
+  follow:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>',
+  comment:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5C6.2 2.5 1.8 6.4 1.8 11.3c0 2.6 1.3 4.9 3.3 6.5L4 21.8l4.3-2.2c1.1.3 2.4.5 3.7.5 5.8 0 10.2-3.9 10.2-8.8S17.8 2.5 12 2.5z"/></svg>'
 };
 const bubType=t=>t==="like"?"like":t==="comment"?"comment":(t==="follow"||t==="follow_request"||t==="follow_accepted")?"follow":null;
+const igUid=()=>{try{return String(currentUser&&(currentUser.username||currentUser.name||currentUser.id||currentUser.email)||"").toLowerCase()}catch(_){return ""}};
+function seenSave(){try{localStorage.setItem("igBubSeen:"+BUB.uid,JSON.stringify([...BUB.seen].slice(-600)))}catch(_){}}
+/* each account remembers what it has already seen, so a lit heart only happens once per new activity (even after log out / switch account) */
+function bubUser(){
+  const u=igUid();if(u===BUB.uid)return;
+  BUB.uid=u;BUB.items=[];BUB.prev={like:0,follow:0,comment:0};BUB.drawn=false;
+  try{BUB.seen=new Set(JSON.parse(localStorage.getItem("igBubSeen:"+u)||"[]"))}catch(_){BUB.seen=new Set()}
+  bubHide();
+}
+function bubMarkSeen(){bubUser();BUB.items.forEach(n=>BUB.seen.add(n.id));seenSave();bubHide()}
 function bubTarget(){
   const c=[...document.querySelectorAll('[data-view="notifications"]')].map(b=>({b,r:(b.querySelector(".navIcon,svg")||b).getBoundingClientRect()})).filter(x=>x.r.width>0&&x.r.height>0);
   return c.length?c[c.length-1].r:null;
@@ -666,26 +700,34 @@ function bubCounts(){
   for(const n of BUB.items){if(n.read||BUB.seen.has(n.id)||!igAlive(n))continue;const t=bubType(n.type);if(t)c[t]++}
   return c;
 }
-function bubHide(){const el=BUB.el;BUB.el=null;BUB.prev={like:0,follow:0,comment:0};if(el){el.classList.add("out");setTimeout(()=>el.remove(),240)}}
-/* stays up (heart + person + comment with counts) above the Activity tab until you open it */
+const bubLit=on=>document.querySelectorAll('[data-view="notifications"]').forEach(b=>b.classList.toggle("igLit",on));
+function bubHide(){bubLit(false);const el=BUB.el;BUB.el=null;BUB.prev={like:0,follow:0,comment:0};BUB.drawn=false;if(el){el.classList.add("out");setTimeout(()=>el.remove(),240)}}
+/* heart lights up + bubble (heart / person / comment with counts) until you open Activity */
 function bubDraw(){
+  bubUser();
   const c=bubCounts();
-  if(!(c.like+c.follow+c.comment)||document.hidden||typeof currentView==="undefined"||currentView==="notifications"||!currentUser){bubHide();return}
+  if(!(c.like+c.follow+c.comment)||document.hidden||typeof currentView==="undefined"||currentView==="notifications"||!BUB.uid){bubHide();return}
   const r=bubTarget();if(!r){bubHide();return}
+  bubLit(true);
   if(!BUB.el){const el=document.createElement("div");el.className="igBubble";el.setAttribute("role","status");
-    el.onclick=()=>{BUB.items.forEach(n=>BUB.seen.add(n.id));bubHide();show("notifications")};document.body.appendChild(el);BUB.el=el}
+    el.onclick=()=>{bubMarkSeen();show("notifications")};document.body.appendChild(el);BUB.el=el}
   const el=BUB.el,prev=BUB.prev;
-  el.innerHTML=["like","follow","comment"].filter(t=>c[t]>0).map(t=>`<span class="igBubItem ${c[t]>prev[t]&&prev[t]!==undefined&&BUB.drawn?"pop":""}">${BUB_SVG[t]}<b>${c[t]>99?"99+":c[t]}</b></span>`).join("");
+  el.innerHTML=["like","follow","comment"].filter(t=>c[t]>0).map(t=>`<span class="igBubItem ${BUB.drawn&&c[t]>prev[t]?"pop":""}">${BUB_SVG[t]}<b>${c[t]>99?"99+":c[t]}</b></span>`).join("");
   BUB.prev=c;BUB.drawn=true;
   const w=el.offsetWidth,cx=r.left+r.width/2,left=Math.min(Math.max(cx,w/2+8),innerWidth-w/2-8);
   el.style.left=left+"px";el.style.bottom=(innerHeight-r.top+12)+"px";el.style.setProperty("--tx",(cx-left+w/2)+"px");
 }
-function bubSync(items){BUB.items=items||[];bubDraw()}
-/* open Activity = everything counts as seen; leave it and the bubble only returns for new things */
+function bubSync(items){
+  bubUser();BUB.items=items||[];
+  if(typeof currentView!=="undefined"&&currentView==="notifications"){bubMarkSeen();return}
+  bubDraw();
+}
 setInterval(()=>{
+  bubUser();
   const v=typeof currentView==="undefined"?"":currentView;
-  if(v!==BUB.view){BUB.view=v;if(v==="notifications"){BUB.items.forEach(n=>BUB.seen.add(n.id));bubHide()}else bubDraw()}
-},500);
+  if(v!==BUB.view){BUB.view=v;if(v==="notifications")bubMarkSeen();else bubDraw()}
+},400);
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest('[data-view="notifications"]'))bubMarkSeen()},true);
 addEventListener("resize",()=>{if(BUB.el)bubDraw()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)bubDraw()});
 function igGroup(rest){
@@ -738,5 +780,26 @@ window.loadNotifications=async function(poll=false){
     list.innerHTML=igRender(items);
   }catch(e){notificationFails=Math.min(notificationFails+1,3)}
 };
+/* tap your own profile picture -> opens your story (uses the same ring as the story row on the feed) */
+(function(){
+  let busy=false;
+  function ownRing(){
+    const own=[...document.querySelectorAll(".storyCircle")].find(c=>c.querySelector(".storyAdd"));if(!own)return null;
+    const ring=own.querySelector(".storyRing");
+    if(!ring||ring.classList.contains("none")||ring.classList.contains("liveRingBtn"))return null;
+    return ring;
+  }
+  document.addEventListener("click",e=>{
+    if(busy)return;const t=e.target;
+    if(!t||!t.closest||t.closest(".storyCircle,.storyStrip,.stories,#storyViewer,#igRev,#igCam"))return;
+    if(typeof currentView==="undefined"||!/profile/i.test(String(currentView)))return;
+    const av=t.closest('[class*="avatar" i],[class*="pfp" i],[id*="vatar" i]');if(!av)return;
+    const holder=av.closest('[class*="profile" i],[id*="rofile" i]');if(!holder)return;
+    const txt=(holder.textContent||"").toLowerCase(),me=igUid();
+    if(!(/edit profile/.test(txt)||(me&&txt.includes(me))))return;
+    const ring=ownRing();if(!ring)return;
+    e.preventDefault();e.stopPropagation();busy=true;try{ring.click()}finally{busy=false}
+  },true);
+})();
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
 })();
