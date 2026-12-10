@@ -75,7 +75,7 @@ function camBuild(){
       <button type="button" class="igCamBtn" id="igCamSettingsBtn" aria-label="Settings">${ICON.gear}</button>
     </div>
     <div class="igCamSettings" id="igCamSettings" hidden>
-      <label><span>Fill screen (crops)</span><button type="button" class="igSw" id="igCamFillBtn" aria-label="Fill screen"></button></label>
+      <label><span>Selfie fills screen</span><button type="button" class="igSw" id="igCamFillBtn" aria-label="Fill screen"></button></label>
       <label><span>Grid</span><button type="button" class="igSw" id="igCamGridBtn" aria-label="Grid"></button></label>
       <label><span>Timer</span><div class="igSeg" id="igCamTimerSeg"><button type="button" data-t="0" class="on">Off</button><button type="button" data-t="3">3s</button><button type="button" data-t="10">10s</button></div></label>
     </div>
@@ -186,7 +186,9 @@ async function camGetStream(){
   const portrait=innerHeight>=innerWidth,base={facingMode:{ideal:CAM.facing}};
   const W=portrait?1080:1440,H=portrait?1440:1080;
   /* 4:3 uses the whole sensor (widest view). 9:16 formats are a tight crop that looks zoomed in on iPhone. */
-  const tries=[{...base,width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:W/H}},{...base,aspectRatio:{ideal:W/H}},base];
+  /* Selfie: ask for the plain front camera (same as Live) - asking for a size makes iPhone pick a cropped, zoomed-in mode */
+  const tries=CAM.facing==="user"?[{facingMode:"user"},true]
+    :[{...base,width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:W/H}},{...base,aspectRatio:{ideal:W/H}},base];
   let lastErr;
   for(const video of tries){
     try{return await navigator.mediaDevices.getUserMedia({video,audio:true})}
@@ -209,7 +211,7 @@ function camLoop(){
     CAM.zoom+=(CAM.zoomT-CAM.zoom)*.25;if(Math.abs(CAM.zoomT-CAM.zoom)<.003)CAM.zoom=CAM.zoomT;
     /* Default: show the WHOLE camera picture (no crop = no "zoomed in" selfie), soft blurred fill behind it.
        "Fill screen" in camera settings switches back to edge-to-edge crop. */
-    if(CAM.fill){const s=Math.max(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh)}
+    if(CAM.facing!=="user"||CAM.fill){const s=Math.max(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh)}
     else{
       const b=CAM.bg||(CAM.bg=document.createElement("canvas")),bw=24,bh=Math.max(2,Math.round(24*H/W));
       if(b.width!==bw||b.height!==bh){b.width=bw;b.height=bh}
@@ -860,10 +862,22 @@ function sbSet(fill,p){
   const st=fill.style;st.setProperty("transition","none","important");st.setProperty("animation","none","important");
   st.setProperty("transform","none","important");st.setProperty("width",(p*100).toFixed(3)+"%","important");
 }
+/* one consistent layout: picture/video fills the whole screen, bars + name sit on top of it, bars evenly spaced */
+function sbLayout(root,tr){
+  if(tr){const bars=tr[0].parentElement;bars.classList.add("bsBars");tr.forEach(k=>{k.classList.add("bsTrack");k.firstElementChild.classList.add("bsFill")});
+    const top=bars.parentElement;if(top&&top!==root&&!top.classList.contains("bsStoryTop")&&top.getBoundingClientRect().height<innerHeight*.3)top.classList.add("bsStoryTop")}
+  const vw=innerWidth*innerHeight;let best=null,ba=0;
+  root.querySelectorAll("video,img").forEach(m=>{const r=m.getBoundingClientRect(),ar=r.width*r.height;if(ar>vw*.3&&ar>ba&&!m.closest(".bsStoryTop")){best=m;ba=ar}});
+  root.querySelectorAll(".bsStoryMedia").forEach(m=>{if(m!==best)m.classList.remove("bsStoryMedia")});
+  if(best){best.classList.add("bsStoryMedia");const st=best.parentElement;
+    if(st&&st!==root&&!st.contains(root.querySelector(".bsStoryTop"))&&!st.classList.contains("bsStoryStage")){root.querySelectorAll(".bsStoryStage").forEach(x=>x.classList.remove("bsStoryStage"));st.classList.add("bsStoryStage")}}
+}
 function sbLoop(){
   SB.raf=0;const root=document.getElementById("storyViewer");
   if(!root||!root.classList.contains("show")){SB.v=null;SB.src="";SB.idx=-1;return}
   const v=sbVideo(root),tr=sbTracks(root);
+  sbLayout(root,tr);
+  if(v){v.loop=false;v.removeAttribute("loop")}   /* a looping video made the bar jump back to the start */
   if(v&&tr){
     const src=v.currentSrc||v.src||"";
     if(v!==SB.v||src!==SB.src){
@@ -887,13 +901,18 @@ new MutationObserver(()=>{const r=document.getElementById("storyViewer");if(r&&r
   .observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class"],childList:true});
 
 /* ---------- Brand: Blue Starr ---------- */
-const BRAND="Blue Starr",OLD=/Creator\s?Hub/gi;
+const SEEN=new Set(["CreatorHub","Creator Hub","Blue Starr"]);
+const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+let BRAND="Blue Starr",OLD;
+function brandRe(){OLD=new RegExp([...SEEN].filter(n=>n&&n!==BRAND).map(reEsc).join("|").replace(/ /g,"\\s?")||"(?!)","gi")}
+window.__bsSetBrand=n=>{n=String(n||"").trim()||"Blue Starr";if(n===BRAND)return;if(BRAND.length>=3)SEEN.add(BRAND);BRAND=n;brandRe();brandFix()};
+brandRe();
 function brandFix(){
   document.querySelectorAll(".logoText,.authLogo").forEach(e=>{if(e.textContent.trim()!==BRAND)e.textContent=BRAND});
   if(OLD.test(document.title))document.title=document.title.replace(OLD,BRAND);OLD.lastIndex=0;
-  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;
-    return p&&!p.closest("script,style,textarea,input,[contenteditable='true']")&&/Creator\s?Hub/i.test(n.nodeValue)?1:2}});
-  const hit=[];while(w.nextNode())hit.push(w.currentNode);hit.forEach(n=>n.nodeValue=n.nodeValue.replace(OLD,BRAND));
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;OLD.lastIndex=0;
+    return p&&!p.closest("script,style,textarea,input,[contenteditable='true'],#bsLook")&&OLD.test(n.nodeValue)?1:2}});
+  const hit=[];while(w.nextNode())hit.push(w.currentNode);hit.forEach(n=>{OLD.lastIndex=0;n.nodeValue=n.nodeValue.replace(OLD,BRAND)});
 }
 let bT=0;const brandSoon=()=>{clearTimeout(bT);bT=setTimeout(brandFix,150)};
 new MutationObserver(brandSoon).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
@@ -903,18 +922,21 @@ brandFix();
 const FONTS={"System":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","Inter":"Inter","Manrope":"Manrope","Poppins":"Poppins","Space Grotesk":"Space Grotesk","Outfit":"Outfit","Sora":"Sora","DM Sans":"DM Sans","Nunito":"Nunito","Playfair Display":"Playfair Display"};
 const LOGO_FONTS={"Great Vibes":"Great Vibes","Pacifico":"Pacifico","Dancing Script":"Dancing Script","Satisfy":"Satisfy","Playfair Display":"Playfair Display","Same as text":""};
 const PRESETS={
-  "Blue Starr":{font:"Inter",logoFont:"Great Vibes",a1:"#2f80ff",a2:"#7cd4ff",bg:"#070b18",surface:"#0f1630",text:"#eaf1ff",radius:14,scale:100,anim:true,speed:8,aurora:true,btn:"pill",glow:true},
+  "Blue Starr":{brand:"Blue Starr",logoSize:42,logoC1:"#2f80ff",logoC2:"#9be7ff",logoAnim:true,font:"Inter",logoFont:"Great Vibes",a1:"#2f80ff",a2:"#7cd4ff",bg:"#070b18",surface:"#0f1630",text:"#eaf1ff",radius:14,scale:100,anim:true,speed:8,aurora:true,btn:"pill",glow:true},
   "Midnight":{font:"Manrope",logoFont:"Playfair Display",a1:"#8b5cf6",a2:"#22d3ee",bg:"#05050a",surface:"#111118",text:"#f2f2f7",radius:12,scale:100,anim:true,speed:10,aurora:false,btn:"rounded",glow:false},
   "Clean light":{font:"DM Sans",logoFont:"Satisfy",a1:"#1d6bff",a2:"#00b3ff",bg:"#f6f8fc",surface:"#ffffff",text:"#0d1426",radius:12,scale:100,anim:false,speed:8,aurora:false,btn:"rounded",glow:false},
   "Sunset":{font:"Poppins",logoFont:"Pacifico",a1:"#ff5e62",a2:"#ffb347",bg:"#140a10",surface:"#22121a",text:"#fff1ec",radius:18,scale:100,anim:true,speed:6,aurora:true,btn:"pill",glow:true},
   "Mono":{font:"Space Grotesk",logoFont:"",a1:"#ffffff",a2:"#9a9a9a",bg:"#000000",surface:"#121212",text:"#ffffff",radius:4,scale:100,anim:false,speed:8,aurora:false,btn:"square",glow:false}
 };
 const KEY="bsLook";
+const BDEF={brand:"Blue Starr",logoSize:42,logoC1:"#2f80ff",logoC2:"#9be7ff",logoAnim:true};
+Object.values(PRESETS).forEach(p=>{for(const k in BDEF)if(!(k in p))p[k]=k==="logoC1"?p.a1:k==="logoC2"?p.a2:BDEF[k]});
 let LOOK;try{LOOK={...PRESETS["Blue Starr"],...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(_){LOOK={...PRESETS["Blue Starr"]}}
 function gfont(name){if(!name||name==="System"||document.querySelector(`link[data-bsf="${name}"]`))return;
   const l=document.createElement("link");l.rel="stylesheet";l.dataset.bsf=name;
   l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(name)+":wght@400;500;600;700;800&display=swap";document.head.appendChild(l)}
 function lookApply(){
+  if(window.__bsSetBrand)window.__bsSetBrand(LOOK.brand);
   const L=LOOK,ff=FONTS[L.font]||L.font,lf=L.logoFont?`'${L.logoFont}'`:`'${ff}'`;
   gfont(L.font);gfont(L.logoFont);
   const br=L.btn==="pill"?"999px":L.btn==="square"?"4px":"10px",grad=`linear-gradient(100deg,${L.a1},${L.a2},${L.a1})`;
@@ -925,8 +947,10 @@ function lookApply(){
 html{font-size:${L.scale}%}
 html,body{background:${L.bg}!important;color:${L.text}}
 body,button,input,textarea,select{font-family:'${ff}',-apple-system,system-ui,sans-serif!important}
-.logoText,.authLogo{font-family:${lf},cursive!important;background-image:${grad}!important;background-size:300% 100%!important;
-  ${L.anim?`animation:bsShift ${L.speed}s linear infinite!important;`:"animation:none!important;"}}
+.logoText,.authLogo{font-family:${lf},cursive!important;background-image:linear-gradient(100deg,${L.logoC1},${L.logoC2},${L.logoC1})!important;background-size:300% 100%!important;
+  -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;}
+.logoText{font-size:${L.logoSize}px!important}.mobileTop .logoText{font-size:${Math.round(L.logoSize*.9)}px!important}.authLogo{font-size:${Math.round(L.logoSize*1.55)}px!important}
+.logoText,.authLogo{${L.logoAnim&&L.anim?`animation:bsShift ${L.speed}s linear infinite!important;`:"animation:none!important;"}}
 h1{background-image:${grad};background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;${L.anim?`animation:bsShift ${L.speed}s linear infinite;`:""}}
 .btnGradient{background:${grad}!important;background-size:200% 100%!important;color:#fff!important;border-radius:${br}!important}
 .btnSoft,.acBtn,.acTabs button{border-radius:${br}!important}
@@ -954,39 +978,83 @@ function panelHTML(){return `<div class="bsSheet" role="dialog" aria-label="Site
   <header><h2>Site look</h2><button type="button" class="bsX" data-act="close" aria-label="Close">✕</button></header>
   <div class="bsBody">
     <section><h3>Presets</h3><div class="bsPresets">${Object.keys(PRESETS).map(n=>`<button type="button" data-preset="${n}" style="--p1:${PRESETS[n].a1};--p2:${PRESETS[n].a2};--pb:${PRESETS[n].bg}"><i></i>${n}</button>`).join("")}</div></section>
-    <section><h3>Text</h3>${row("Font",sel("font",FONTS))}${row("Logo font",sel("logoFont",LOGO_FONTS))}${row("Text size",rng("scale",85,120,"%"))}</section>
+    <section><h3>Brand</h3>${row("Brand name",`<input type="text" data-k="brand" maxlength="24" value="${String(LOOK.brand).replace(/"/g,"&quot;")}">`)}${row("Logo font",sel("logoFont",LOGO_FONTS))}${row("Logo size",rng("logoSize",24,64,"px"))}${row("Logo colour 1",col("logoC1"))}${row("Logo colour 2",col("logoC2"))}${row("Animate logo",sw("logoAnim"))}</section>
+    <section><h3>Text</h3>${row("Font",sel("font",FONTS))}${row("Text size",rng("scale",85,120,"%"))}</section>
     <section><h3>Colours</h3>${row("Accent",col("a1"))}${row("Second accent",col("a2"))}${row("Background",col("bg"))}${row("Cards & panels",col("surface"))}${row("Text colour",col("text"))}</section>
     <section><h3>Motion</h3>${row("Animated colours",sw("anim"))}${row("Animation speed",rng("speed",3,20,"s"))}${row("Glow background",sw("aurora"))}${row("Button glow",sw("glow"))}</section>
     <section><h3>Shape</h3>${row("Buttons",seg("btn",["pill","rounded","square"]))}${row("Card corners",rng("radius",0,28,"px"))}</section>
   </div>
   <footer><button type="button" data-act="reset">Reset to Blue Starr</button><button type="button" class="pri" data-act="close">Done</button></footer>
 </div>`}
-function openLook(){
-  let ov=document.getElementById("bsLook");if(ov)ov.remove();
-  ov=document.createElement("div");ov.id="bsLook";ov.innerHTML=panelHTML();document.body.appendChild(ov);
+function openLook(host){
+  let ov;
+  if(host){ov=host;ov.className="bsInline";ov.innerHTML=panelHTML();if(ov.dataset.bound){return}ov.dataset.bound="1"}
+  else{ov=document.getElementById("bsLook");if(ov)ov.remove();ov=document.createElement("div");ov.id="bsLook";ov.innerHTML=panelHTML();document.body.appendChild(ov)}
+  const reopen=()=>host?openLook(host):openLook();
   const set=(k,v)=>{LOOK[k]=v;lookApply();lookSave()};
-  ov.addEventListener("input",e=>{const t=e.target,k=t.dataset.k;if(!k)return;const v=t.type==="range"?+t.value:t.value;set(k,v);
+  ov.addEventListener("change",e=>{const t=e.target;if(t.dataset.k==="brand")set("brand",t.value.trim()||"Blue Starr")});
+  ov.addEventListener("input",e=>{const t=e.target,k=t.dataset.k;if(!k||k==="brand")return;const v=t.type==="range"?+t.value:t.value;set(k,v);
     const o=t.parentElement.querySelector("output");if(o)o.textContent=v+(k==="scale"?"%":k==="speed"?"s":"px")});
   ov.addEventListener("click",e=>{
-    if(e.target===ov)return ov.remove();
+    if(e.target===ov&&!host)return ov.remove();
     const b=e.target.closest("button");if(!b)return;
     if(b.dataset.sw){set(b.dataset.sw,!LOOK[b.dataset.sw]);b.classList.toggle("on",LOOK[b.dataset.sw]);b.setAttribute("aria-pressed",LOOK[b.dataset.sw])}
     else if(b.dataset.seg){set(b.dataset.seg,b.dataset.v);b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}
-    else if(b.dataset.preset){LOOK={...PRESETS[b.dataset.preset]};lookApply();lookSave();openLook()}
-    else if(b.dataset.act==="reset"){LOOK={...PRESETS["Blue Starr"]};lookApply();lookSave();openLook()}
-    else if(b.dataset.act==="close")ov.remove();
+    else if(b.dataset.preset){LOOK={...PRESETS[b.dataset.preset],brand:LOOK.brand};lookApply();lookSave();reopen()}
+    else if(b.dataset.act==="reset"){LOOK={...PRESETS["Blue Starr"]};lookApply();lookSave();reopen()}
+    else if(b.dataset.act==="close"){if(host){const t=document.querySelector(".bsTab.on");const first=t&&t.parentElement.querySelector("button:not(.bsTab)");if(first)first.click()}else ov.remove()}
   });
 }
 window.openSiteLook=openLook;
-/* put a "Site look" button inside the mod tools; admins also get a small shortcut if no mod panel is on screen */
-const isAdmin=()=>{try{const u=window.currentUser||(typeof currentUser!=="undefined"?currentUser:null);return !!u&&(u.role==="admin"||u.isAdmin||u.admin===true||String(u.username||u.id||"").toLowerCase()==="admin")}catch(_){return false}};
+/* "Customize site" = its own tab button inside the Mod tool (next to the other tabs, NOT inside role assigning).
+   Only for kervo, admin, mod, staff and developer accounts. */
+const LOOK_USERS=["kervo","admin"],LOOK_ROLES=/^(owner|admin|administrator|mod|moderator|staff|dev|developer)$/i;
+function canCustomize(){try{
+  const u=window.currentUser||(typeof currentUser!=="undefined"?currentUser:null);if(!u)return false;
+  const name=String(u.username||u.handle||u.name||u.id||"").toLowerCase().replace(/^@/,"");
+  const roles=[u.role,u.rank,...(Array.isArray(u.roles)?u.roles:[]),...(Array.isArray(u.badges)?u.badges.map(b=>b&&(b.role||b.name||b)):[])].filter(Boolean).map(String);
+  return LOOK_USERS.includes(name)||roles.some(r=>LOOK_ROLES.test(r.trim()))||u.isAdmin===true||u.isMod===true||u.isStaff===true||u.isDeveloper===true;
+}catch(_){return false}}
+const MOD_RE=/\b(mod(erator)?\s*tools?|mod\s*panel|admin\s*(panel|tools?)|staff\s*tools?)\b/i;
+function modRoots(){
+  return [...document.querySelectorAll("h1,h2,h3,h4,.sheetTitle,.modalTitle,[class*='title' i]")]
+    .filter(h=>h.children.length<3&&MOD_RE.test(h.textContent)&&h.getBoundingClientRect().width>0)
+    .map(h=>h.closest(".modal,.sheet,[role='dialog'],[class*='mod' i]:not(.modal):not([class*='modal' i])")||h.parentElement);
+}
+function tabBarIn(root){
+  /* the row of tab buttons: a parent holding 2+ short buttons, one of them about roles/assign/users/reports */
+  const btns=[...root.querySelectorAll("button,[role='tab']")].filter(b=>!b.closest("#bsModLook")&&b.textContent.trim().length<24&&b.getBoundingClientRect().width>0);
+  for(const b of btns){const p=b.parentElement;
+    const sibs=[...p.children].filter(c=>c.matches("button,[role='tab']"));
+    if(sibs.length>=2&&sibs.some(x=>/role|assign|user|report|ban|verify|badge/i.test(x.textContent)))return p}
+  return null;
+}
 function injectBtn(){
-  const heads=[...document.querySelectorAll("h1,h2,h3,h4,.sheetTitle,.modalTitle")].filter(h=>/\b(mod(erator)?\s*tools?|mod\s*panel|admin\s*(panel|tools))\b/i.test(h.textContent)&&h.getBoundingClientRect().width>0);
-  heads.forEach(h=>{const box=h.parentElement;if(!box||box.querySelector(".bsModBtn"))return;
-    const b=document.createElement("button");b.type="button";b.className="bsModBtn";b.innerHTML="🎨 <span>Site look</span><small>Fonts, colours, animation, buttons</small>";b.onclick=openLook;h.insertAdjacentElement("afterend",b)});
-  let fab=document.getElementById("bsFab");
-  if(isAdmin()&&!heads.length){if(!fab){fab=document.createElement("button");fab.id="bsFab";fab.type="button";fab.setAttribute("aria-label","Site look");fab.textContent="🎨";fab.onclick=openLook;document.body.appendChild(fab)}}
-  else if(fab)fab.remove();
+  if(!canCustomize()){document.querySelectorAll(".bsTab,.bsModBtn,#bsModLook").forEach(e=>e.remove());return}
+  modRoots().forEach(root=>{
+    if(!root||root.querySelector(".bsTab,.bsModBtn"))return;
+    const bar=tabBarIn(root);
+    if(bar){
+      const tabs=[...bar.children].filter(c=>c.matches("button,[role='tab']"));
+      const proto=tabs.find(t=>!/\b(on|active|selected)\b/.test(t.className))||tabs[0];
+      const tab=proto.cloneNode(false);tab.removeAttribute("onclick");tab.removeAttribute("id");tab.removeAttribute("aria-selected");
+      tab.classList.add("bsTab");tab.type="button";tab.textContent="Customize site";bar.appendChild(tab);
+      /* panel goes right after the tab row; other tab content is hidden while it's open */
+      const panel=document.createElement("div");panel.id="bsModLook";panel.hidden=true;bar.insertAdjacentElement("afterend",panel);
+      const others=()=>[...bar.parentElement.children].filter(c=>c!==bar&&c!==panel);
+      const close=()=>{if(panel.hidden)return;panel.hidden=true;tab.classList.remove("on","active");others().forEach(c=>{if(c.dataset.bsHid){c.style.display=c.dataset.bsDisp||"";delete c.dataset.bsHid}})};
+      tab.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();
+        tabs.forEach(t=>t.classList.remove("on","active","selected"));tab.classList.add("on","active");
+        others().forEach(c=>{if(!c.dataset.bsHid&&c.querySelector&&!c.contains(bar)){c.dataset.bsHid="1";c.dataset.bsDisp=c.style.display;c.style.display="none"}});
+        panel.hidden=false;openLook(panel)});
+      tabs.forEach(t=>t.addEventListener("click",close));
+    }else{
+      /* no tab row found: put the button under the Mod tool title */
+      const h=[...root.querySelectorAll("h1,h2,h3,h4,.sheetTitle,.modalTitle,[class*='title' i]")].find(x=>MOD_RE.test(x.textContent))||root.firstElementChild;
+      const b=document.createElement("button");b.type="button";b.className="bsModBtn";b.innerHTML="🎨 <span>Customize site</span><small>Brand name, logo, fonts, colours, animation, buttons</small>";b.onclick=()=>openLook();
+      (h||root).insertAdjacentElement(h?"afterend":"afterbegin",b);
+    }
+  });
 }
 let iT=0;new MutationObserver(()=>{clearTimeout(iT);iT=setTimeout(injectBtn,250)}).observe(document.documentElement,{subtree:true,childList:true});
 injectBtn();

@@ -307,3 +307,21 @@ body.igCamOpen{overflow:hidden}
 .bsSheet footer{display:flex;gap:10px;padding:12px 18px 16px}
 .bsSheet footer button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;background:#ffffff14;color:inherit;cursor:pointer}
 .bsSheet footer .pri{background:#2f80ff;color:#fff}
+
+/* Story viewer: media fills the screen, bars + name overlay it, bars evenly spaced and aligned */
+#storyViewer .bsStoryStage{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border-radius:0!important;overflow:hidden!important;transform:none!important;background:#000}
+#storyViewer .bsStoryMedia{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;margin:0!important;transform:none!important}
+#storyViewer .bsStoryTop{position:absolute!important;top:0!important;left:0!important;right:0!important;z-index:6!important;margin:0!important;padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;background:linear-gradient(#0000008c,#0000)!important}
+#storyViewer .bsBars{display:flex!important;align-items:center!important;gap:3px!important;margin:0 0 8px!important;padding:0 8px!important;width:auto!important;box-sizing:border-box!important}
+#storyViewer .bsTrack{flex:1 1 0!important;min-width:0!important;width:auto!important;height:2.5px!important;margin:0!important;padding:0!important;border-radius:2px!important;background:#ffffff59!important;overflow:hidden!important;position:relative!important}
+#storyViewer .bsFill{position:absolute!important;left:0!important;top:0!important;height:100%!important;max-width:100%!important;margin:0!important;background:#fff!important;border-radius:inherit!important;transform-origin:left center}
+
+/* Customize site tab inside the Mod tool */
+.bsTab.on,.bsTab.active{opacity:1}
+#bsModLook{margin-top:8px}
+.bsInline .bsSheet{max-width:none;max-height:none;border-radius:14px;box-shadow:none;background:transparent;color:inherit;padding:0}
+.bsInline .bsSheet header{padding:8px 2px}
+.bsInline .bsBody{padding:0 2px;overflow:visible}
+.bsInline .bsSheet footer{padding:12px 2px 4px}
+.bsInline .bsX{display:none}
+.bsRow input[type=text]{background:#1b2030;color:inherit;border:1px solid #ffffff1f;border-radius:8px;padding:8px 10px;font-size:14px;width:55%}
