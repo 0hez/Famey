@@ -1,25 +1,8 @@
 // CreatorHub API (Node + Postgres on Render).
 // Ported from the Supabase Edge Function: the same handler, now backed by ./compat.js.
 import { createClient } from "./compat.js";
-import { query as viralQuery } from "./db.js";
-/* Go viral numbers, kept in their own table so they never touch real likes, comments or profiles */
-let viralTable = null;
-const viralReady = () => viralTable || (viralTable = viralQuery("create table if not exists ch_viral (username text primary key, data jsonb not null, updated_at timestamptz not null default now())").catch((e) => { viralTable = null; throw e; }));
-async function viralRead(username) {
-  try { await viralReady(); const r = await viralQuery("select data from ch_viral where username = $1", [username]); return r.rows[0]?.data || null; }
-  catch (e) { console.error("viral read:", e.message); return null; }
-}
-function viralClean(body) {
-  const num = (v) => Math.min(1e9, Math.max(0, Math.floor(Number(v) || 0)));
-  const posts = {};
-  for (const [id, t] of Object.entries(body.tally || {}).slice(-60)) {
-    posts[String(id).slice(0, 100)] = { l: num(t?.l), n: num(t?.n), c: (Array.isArray(t?.c) ? t.c : []).slice(-20)
-      .filter((c) => /^bot-[0-9-]+$/.test(c?.id) && /^[a-z0-9._]{2,40}$/.test(c?.username))
-      .map((c) => ({ id: c.id, username: c.username, text: String(c.text || "").slice(0, 80), createdAt: String(c.createdAt || "").slice(0, 30) })) };
-  }
-  return { fol: num(body.fol), posts };
-}
-
+import { startBots, isBot, botList, viralRead, viralSync, resetBots } from "./bots.js";
+startBots(createClient);
 const env = (key) => process.env[key];
 
 const corsHeaders = {
@@ -415,7 +398,7 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
     async function connectedTo(other        ) {
       if (!validUsername(other) || other === username) return false;
       // Official support bot (kervobot, legacy support) is always messageable.
-      if (other === SUPPORT_USERNAME || username === SUPPORT_USERNAME) return true;
+      if (other === SUPPORT_USERNAME || username === SUPPORT_USERNAME || isBot(other)) return true;
       const [{ data: a }, { data: b }] = await Promise.all([
         admin.from("ch_follows").select("follower_username,follow_data").eq("follower_username", username).eq("followed_username", other).maybeSingle(),
         admin.from("ch_follows").select("follower_username,follow_data").eq("follower_username", other).eq("followed_username", username).maybeSingle(),
@@ -879,7 +862,8 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const visible = !meta.isPrivate || profile.username === viewer || followers.includes(viewer);
       const { data: rows, error } = await admin.from("ch_posts").select("id,author_username,post_data,created_at").eq("author_username", profile.username).order("created_at", { ascending: false }).limit(limit);
       if (error) return json({ ok: false, error: "Could not load profile posts." }, 500);
-      return json({ ...meta, viralFollowers: (await viralFor(profile.username))?.fol || 0, username: profile.username, displayName: meta.displayName || profile.username, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(profile.username.toLowerCase()), isFounder: false, posts: visible ? (await Promise.all((rows || []).map((row     ) => postPublic(row, viewer)))).map((p     ) => ({ ...p, displayBadges: Array.isArray(meta.displayBadges) ? meta.displayBadges.slice(0,2) : [], nameColor: meta.nameColor || "default" })) : [], nextCursor: "", followers: visible ? followers : [], following: visible ? following : [], followerCount: followers.length, followingCount: following.length, postCount: rows?.length || 0, isFollowing: !!viewer && followers.includes(viewer), requestPending: !!viewer && (followerRows || []).some((x     ) => x.follower_username === viewer && x.follow_data?.status === "pending"), incomingRequest: profile.username === viewer && (followerRows || []).some((x     ) => x.follow_data?.status === "pending") });
+      const viralFol = (await viralFor(profile.username))?.fol || 0;
+      return json({ ...meta, viralFollowers: viralFol, username: profile.username, displayName: meta.displayName || profile.username, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(profile.username.toLowerCase()), isFounder: false, posts: visible ? (await Promise.all((rows || []).map((row     ) => postPublic(row, viewer)))).map((p     ) => ({ ...p, displayBadges: Array.isArray(meta.displayBadges) ? meta.displayBadges.slice(0,2) : [], nameColor: meta.nameColor || "default" })) : [], nextCursor: "", followers: visible ? [...new Set([...followers, ...botList(viralFol)])] : [], following: visible ? following : [], followerCount: followers.length, followingCount: following.length, postCount: rows?.length || 0, isFollowing: !!viewer && followers.includes(viewer), requestPending: !!viewer && (followerRows || []).some((x     ) => x.follower_username === viewer && x.follow_data?.status === "pending"), incomingRequest: profile.username === viewer && (followerRows || []).some((x     ) => x.follow_data?.status === "pending") });
     }
     const search = cleanUsername(url.searchParams.get("search"));
     if (search) {
@@ -927,11 +911,8 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       if (metaError) { await mediaBucket.remove([path]).catch(() => undefined); return json({ ok: false, error: "Could not save upload metadata." }, 500); }
       return json({ ok: true, index });
     }
-    if (requestedAction === "viralsync") {
-      await viralReady();
-      await viralQuery("insert into ch_viral (username, data) values ($1, $2) on conflict (username) do update set data = excluded.data, updated_at = now()", [username, JSON.stringify(viralClean(body))]);
-      return json({ ok: true });
-    }
+    if (requestedAction === "viralsync") return json(await viralSync(username, body));
+    if (requestedAction === "viralreset") return (await resetBots(username)) ? json({ ok: true }) : json({ ok: false, error: "Staff access required." }, 403);
     const postId = String(body.postId || "").slice(0, 100);
     if (requestedAction === "finalizeupload" || requestedAction === "finalizestory") {
       const uploadId = String(body.uploadId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
