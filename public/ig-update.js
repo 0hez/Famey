@@ -750,15 +750,16 @@ setInterval(()=>{
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest('[data-view="notifications"]'))bubMarkSeen()},true);
 addEventListener("resize",()=>{if(BUB.el)bubDraw()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)bubDraw()});
+const CROWDED=20;   /* the newest 20 always get their own row; older likes and follows group up */
 function igGroup(rest){
   const out=[],map=new Map();
-  for(const n of rest){
-    const kind=n.type==="like"&&n.postId?"like":"single";   /* every follower gets its own row */
-    if(kind==="single"){out.push({kind,items:[n]});continue}
+  rest.forEach((n,i)=>{
+    const kind=n.type==="like"&&n.postId?"like":n.type==="follow"?"follow":"single";
+    if(i<CROWDED||kind==="single"){out.push({kind:"single",key:"n"+n.id,items:[n]});return}
     const key=kind+"|"+(kind==="like"?n.postId:"")+"|"+notifBucket(n.createdAt);
-    let g=map.get(key);if(!g){g={kind,items:[]};map.set(key,g);out.push(g)}
+    let g=map.get(key);if(!g){g={kind,key,items:[]};map.set(key,g);out.push(g)}
     if(!g.items.some(x=>String(x.from).toLowerCase()===String(n.from).toLowerCase()))g.items.push(n);
-  }
+  });
   return out;
 }
 /* ---------- Activity (clean list): tabs, one row style, unread dot, post thumbnail on the right ---------- */
@@ -784,10 +785,34 @@ function igRow(g){
     ?`<span class="acAv two">${acAvatar(g.items[1])}${acAvatar(f)}</span>`
     :`<span class="acAv">${acAvatar(f)}</span>`;
   const right=f.postId?acThumb(f):f.bot?`<span class="acBtn">Follow back</span>`:`<span class="acBtn">View</span>`;
-  return `<button class="acRow ${read?"":"unread"}" onclick="${go}">${av}<span class="acText">${igWho(g.items)} <span class="acWhat">${text}</span> <time>${timeAgo(f.createdAt)}</time></span>${right}</button>`;
+  return `<button data-k="${esc(g.key)}" class="acRow ${read?"":"unread"}" onclick="${go}">${av}<span class="acText">${igWho(g.items)} <span class="acWhat">${text}</span> <time>${timeAgo(f.createdAt)}</time></span>${right}</button>`;
 }
 const AC_TABS=[["all","All"],["like","Likes"],["comment","Comments"],["follow","Follows"]];
 function acTabsHTML(){return `<div class="acTabs" role="tablist">${AC_TABS.map(([k,l])=>`<button type="button" role="tab" data-ac="${k}" class="${ACT.tab===k?"on":""}" aria-selected="${ACT.tab===k}">${l}</button>`).join("")}</div>`}
+/* redraw in place: rows already on screen (and their pictures) are kept, so nothing blinks */
+function acPaint(list,html){
+  const t=document.createElement("template");t.innerHTML=html;
+  const next=t.content.firstElementChild,cur=list.querySelector(":scope>.acList");
+  if(!cur||!next){list.innerHTML=html;return}
+  const keyOf=e=>e.dataset.k||(e.classList.contains("acTabs")?"tabs":e.className+"|"+e.textContent);
+  const old=new Map([...cur.children].map(e=>[keyOf(e),e]));
+  [...next.children].forEach((n,i)=>{
+    const k=keyOf(n);let e=old.get(k);
+    if(e){old.delete(k);acUpdate(e,n)}else e=n;
+    if(cur.children[i]!==e)cur.insertBefore(e,cur.children[i]||null);
+  });
+  old.forEach(e=>e.remove());
+}
+function acUpdate(e,n){
+  if(e.classList.contains("acTabs")){if(e.innerHTML!==n.innerHTML)e.innerHTML=n.innerHTML;return}
+  if(!e.dataset.k)return;
+  if(e.className!==n.className)e.className=n.className;
+  if(e.getAttribute("onclick")!==n.getAttribute("onclick"))e.setAttribute("onclick",n.getAttribute("onclick"));
+  const a=e.querySelector(".acText"),b=n.querySelector(".acText");if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML;
+  const who=x=>[...x.querySelectorAll(".acAv img")].map(i=>i.dataset.avatarName||i.getAttribute("src")).join();
+  const av=e.querySelector(".acAv"),av2=n.querySelector(".acAv");if(av&&av2&&av2.querySelector("img")&&who(e)!==who(n))av.replaceWith(av2);
+  const th=e.querySelector(".acThumb"),th2=n.querySelector(".acThumb");if(th&&th2&&!th.querySelector("img")&&th2.querySelector("img"))th.replaceWith(th2);
+}
 function igRender(items){
   ACT.items=items;
   const want=n=>ACT.tab==="all"||(ACT.tab==="follow"?/follow/.test(n.type):n.type===ACT.tab);
@@ -800,7 +825,7 @@ function igRender(items){
   return `<div class="acList">${acTabsHTML()}${(reqHTML+body)||empty}</div>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".acTabs button[data-ac]");if(!b)return;
-  ACT.tab=b.dataset.ac;const list=document.getElementById("notificationList");if(list){list.innerHTML=igRender(ACT.items);list.dataset.renderKey=""}});
+  ACT.tab=b.dataset.ac;const list=document.getElementById("notificationList");if(list){acPaint(list,igRender(ACT.items));list.dataset.renderKey=""}});
 window.loadNotifications=async function(poll=false){
   const list=$("notificationList");
   if(!currentUser){list.innerHTML='<div class="empty"><h3>Log in to see notifications</h3></div>';return}
@@ -817,7 +842,7 @@ window.loadNotifications=async function(poll=false){
     list.dataset.renderKey=key;
     bubSync(items);
     items.forEach(n=>notificationSeenIds.add(n.id));notificationPrimed=true;
-    list.innerHTML=igRender(items);
+    acPaint(list,igRender(items));
   }catch(e){notificationFails=Math.min(notificationFails+1,3)}
 };
 /* tap your own profile picture -> opens your story (uses the same ring as the story row on the feed) */
@@ -852,12 +877,8 @@ const CMT=["🔥🔥","🔥🔥🔥","🔥","🔥🔥🔥🔥","that’s hard �
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 const vbName=r=>pick(r,(vbState()||{}).bots||[]);   /* only real bot accounts */
-const AVC={};
-const PICS=["dog","cat","beach","city","car","mountains","sunset","puppy","kitten","ocean"];
-function vbAvatar(name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;
-  return `https://loremflickr.com/150/150/${PICS[h%PICS.length]}?lock=${h%100000}`}
-document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&/loremflickr/.test(t.src)){t.src=vbFallback(t.src)}},true);
-function vbFallback(src){return "https://picsum.photos/seed/"+encodeURIComponent(src.slice(-12))+"/150"}   /* backup is a real photo too */
+const vbAvatar=name=>window.creatorHubApiUrl(`/.netlify/functions/posts?avatar=${encodeURIComponent(name)}&v=2`);
+try{for(const [k,v] of avatarDir)if(/loremflickr|picsum/.test(v))avatarDir.delete(k)}catch(_){}   /* forget old outside-site links */
 const vbKey=()=>"bsViral:"+igUid();
 let vbRaw=null,vbObj=null;   /* only re-read the saved data when it changed: avatars ask for it a lot */
 function vbState(){try{const raw=localStorage.getItem(vbKey());if(raw!==vbRaw){vbRaw=raw;vbObj=JSON.parse(raw||"null")}return vbObj}catch(_){return null}}
@@ -886,7 +907,7 @@ function vbMerge(real){const st=vbState();if(!st||!(st.ev||[]).length)return rea
   return [...real,...(st.ev||[]).filter(igAlive)].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))}
 function vbPaint(){VB.dirty=false;const items=vbMerge(VB.real);
   const list=document.getElementById("notificationList");
-  if(list&&typeof currentView!=="undefined"&&currentView==="notifications"){list.innerHTML=igRender(items);list.dataset.renderKey=""}
+  if(list&&typeof currentView!=="undefined"&&currentView==="notifications"){acPaint(list,igRender(items));list.dataset.renderKey=""}
   bubSync(items)}
 /* your follower count on your own profile = real followers + fans */
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,"")+"M":n>=1e4?(n/1e3).toFixed(n<1e5?1:0).replace(/\.0$/,"")+"K":n.toLocaleString();
@@ -965,12 +986,11 @@ function vbWith(id,fn){const p=postIndex.get(String(id)),t=p&&vbT(id);if(!t||!t.
   p.__vb=1;p.comments=[...(had||[]),...t.c].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
   p.commentCount=Math.max(count||0,(had||[]).length)+t.n;
   try{return fn()}finally{p.comments=had;p.commentCount=count;delete p.__vb}}
-const oLiked=window.likedLine,oPost=window.postHTML,oList=window.renderCommentList,oSync=window.syncCommentCounts,oCm=window.commentHTML,oAv=window.avatarHTML;
+const oLiked=window.likedLine,oPost=window.postHTML,oList=window.renderCommentList,oSync=window.syncCommentCounts,oCm=window.commentHTML;
 window.likedLine=p=>{const t=p&&vbT(p.id,p);return oLiked(t?{...p,likes:(p.likes||0)+t.l}:p)};
 window.postHTML=p=>vbWith(p.id,()=>oPost(p));
 window.renderCommentList=stick=>vbWith(cv.id,()=>oList(stick));
 window.syncCommentCounts=id=>vbWith(id,()=>oSync(id));
-window.avatarHTML=(u,cls="avatar")=>typeof u==="string"&&vbBot(u)?`<img class="${cls}" src="${vbAvatar(u)}" alt="">`:oAv(u,cls);
 window.commentHTML=(c,state,isReply)=>{const h=oCm(c,state,isReply);if(!String(c.id).startsWith("bot-"))return h;
   const d=document.createElement("div");d.innerHTML=h;d.querySelectorAll(".cmActions,.cmLike").forEach(x=>x.remove());return d.innerHTML};
 /* keep whatever is already on screen up to date */
