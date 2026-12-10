@@ -128,6 +128,17 @@ function camBuild(){
   /* double-tap the picture to flip, like Instagram */
   $q("#igCamView",ov).addEventListener("click",e=>{if(e.target.id!=="igCamCanvas"&&e.target.id!=="igCamGrid")return;
     $q("#igCamSettings",ov).hidden=true;const n=Date.now();if(n-CAM.lastTap<320){CAM.lastTap=0;flip()}else CAM.lastTap=n});
+  (function(){
+    let g=null;
+    ov.addEventListener("touchstart",e=>{
+      g=null;if(ov.classList.contains("recording")||CAM.counting||!e.touches||e.touches.length!==1)return;
+      if(e.target.closest&&e.target.closest(".igCamFx,.igCamSettings,.igCamShutter"))return;
+      const t=e.touches[0];g={x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY};
+    },{passive:true});
+    ov.addEventListener("touchmove",e=>{if(g&&e.touches&&e.touches[0]){g.lx=e.touches[0].clientX;g.ly=e.touches[0].clientY}},{passive:true});
+    ov.addEventListener("touchend",()=>{if(!g)return;const d=g;g=null;const dx=d.lx-d.x,dy=d.ly-d.y;if(dx<-85&&-dx>Math.abs(dy)*1.7)camClose()},{passive:true});
+    ov.addEventListener("touchcancel",()=>{g=null},{passive:true});
+  })();
   const sh=$q("#igCamShutter",ov);let holdT=0,isRec=false,refY=0;
   sh.addEventListener("pointerdown",e=>{e.preventDefault();try{sh.setPointerCapture(e.pointerId)}catch(_){}isRec=false;refY=e.clientY;clearTimeout(holdT);
     holdT=setTimeout(()=>{if(CAM.counting||CAM.boom||CAM.layout)return;isRec=camRecStart()},380)});
@@ -189,18 +200,11 @@ function camLoop(){
     }
     const W=c.width,H=c.height,vw=v.videoWidth,vh=v.videoHeight,x=CAM.cx;
     CAM.zoom+=(CAM.zoomT-CAM.zoom)*.25;if(Math.abs(CAM.zoomT-CAM.zoom)<.003)CAM.zoom=CAM.zoomT;
-    /* 1x = the camera's whole picture (normal, not cropped in). Soft blurred fill covers the rest of the screen. */
-    const s=Math.min(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;
-    if(dw<W-1||dh<H-1){
-      const bw=32,bh=Math.max(2,Math.round(bw*H/W));
-      let b=CAM.bg;if(!b||b.height!==bh){b=CAM.bg=document.createElement("canvas");b.width=bw;b.height=bh}
-      const k=Math.max(bw/vw,bh/vh);
-      b.getContext("2d").drawImage(v,(bw-vw*k)/2,(bh-vh*k)/2,vw*k,vh*k);
-      x.imageSmoothingEnabled=true;x.drawImage(b,0,0,W,H);x.fillStyle="rgba(0,0,0,.35)";x.fillRect(0,0,W,H);
-    }
+    /* fills the whole screen like Instagram (no bars, no blur) */
+    const s=Math.max(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;
     x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);
     const z=CAM.zEl||(CAM.zEl=$q("#igCamZoom",ov));
-    if(z){const show=CAM.zoom>1.02||(CAM.rec&&CAM.zoomT>1);if(z.hidden===show)z.hidden=!show;if(show)z.textContent=CAM.zoom.toFixed(1)+"x"}
+    if(z){const show=!!CAM.rec&&CAM.zoom>1.02;if(z.hidden===show)z.hidden=!show;if(show)z.textContent=CAM.zoom.toFixed(1)+"x"}
   }
   CAM.raf=requestAnimationFrame(camLoop);
 }
@@ -365,7 +369,7 @@ window.openStoryComposer=()=>camOpen("story");
 ICON.cut='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 18M8.6 16.4L20 6"/></svg>';
 ICON.arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const SPEEDS=[1,.5,2];
-const REV={ov:null,file:null,url:"",mode:"story",isVideo:false,filter:0,speed:1,start:0,end:0,dur:0,busy:false,loop:0,thumbsId:0,thumbsUrl:"",snap:null,drag:false};
+const REV={ov:null,file:null,url:"",mode:"story",isVideo:false,filter:0,speed:1,start:0,end:0,dur:0,busy:false,loop:0,headRaf:0,thumbsId:0,thumbsUrl:"",snap:null,drag:false};
 function revBuild(){
   if(REV.ov)return REV.ov;
   const ov=document.createElement("div");ov.id="igRev";ov.className="igRev";ov.hidden=true;
@@ -382,7 +386,7 @@ function revBuild(){
   </div>
   <div class="igTrimBar" id="igTrimBar" hidden>
     <div class="igTrimInfo" id="igTrimInfo">0:00</div>
-    <div class="igTrimTrack" id="igTrimTrack"><div class="igTrimStrip" id="igTrimStrip"></div><div class="igTrimSel" id="igTrimSel"><i class="h l"></i><i class="h r"></i></div></div>
+    <div class="igTrimTrack" id="igTrimTrack"><div class="igTrimStrip" id="igTrimStrip"></div><div class="igTrimSel" id="igTrimSel"><i class="h l"></i><i class="h r"></i></div><i class="igTrimHead" id="igTrimHead"></i></div>
     <div class="igTrimBtns"><button type="button" id="igTrimCancel">Cancel</button><button type="button" class="pri" id="igTrimDone">Done</button></div>
   </div>
   <div class="igRevBusy" id="igRevBusy" hidden><div><i></i><span id="igRevBusyT">Processing…</span></div></div>`;
@@ -397,6 +401,7 @@ function revBuild(){
   $q("#igTrimCancel",ov).onclick=()=>{if(REV.snap){REV.start=REV.snap.s;REV.end=REV.snap.e}trimClose()};
   $q("#igTrimDone",ov).onclick=trimClose;
   ov.querySelectorAll(".igTrimSel .h").forEach(h=>h.addEventListener("pointerdown",trimDragStart));
+  $q("#igTrimTrack",ov).addEventListener("pointerdown",trimScrub);
   $q("#igRevSend",ov).onclick=revSend;
   $q("#igRevCap",ov).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
   return ov;
@@ -470,6 +475,26 @@ function trimOpen(){
   REV.snap={s:REV.start,e:REV.end};
   $q("#igRevBottom",ov).hidden=true;$q("#igRevSide",ov).hidden=true;$q("#igTrimBar",ov).hidden=false;
   trimUI();if(REV.thumbsUrl!==REV.url){REV.thumbsUrl=REV.url;revThumbs()}
+  if(!REV.headRaf)REV.headRaf=requestAnimationFrame(trimHeadLoop);
+}
+/* the white line that shows where the video is right now */
+function trimHeadLoop(){
+  const ov=REV.ov;if(!ov||ov.hidden||$q("#igTrimBar",ov).hidden){REV.headRaf=0;return}
+  const m=$q("#igRevMedia",ov),h=$q("#igTrimHead",ov);
+  if(m&&REV.dur)h.style.left=(Math.max(0,Math.min(REV.dur,m.currentTime))/REV.dur*100)+"%";
+  REV.headRaf=requestAnimationFrame(trimHeadLoop);
+}
+/* drag on the strip to scrub through the video */
+function trimScrub(e){
+  if(e.target.closest&&e.target.closest(".h"))return;
+  e.preventDefault();
+  const tr=e.currentTarget,m=$q("#igRevMedia",REV.ov);if(!m)return;
+  const rect=tr.getBoundingClientRect();try{tr.setPointerCapture(e.pointerId)}catch(_){}
+  REV.drag=true;m.pause();
+  const go=ev=>{const t=Math.max(REV.start,Math.min(REV.end-.05,(ev.clientX-rect.left)/rect.width*REV.dur));try{m.currentTime=t}catch(_){}};
+  go(e);
+  const mv=ev=>go(ev),up=()=>{tr.removeEventListener("pointermove",mv);tr.removeEventListener("pointerup",up);tr.removeEventListener("pointercancel",up);REV.drag=false;m.play().catch(()=>{})};
+  tr.addEventListener("pointermove",mv);tr.addEventListener("pointerup",up);tr.addEventListener("pointercancel",up);
 }
 function trimClose(){
   const ov=REV.ov;$q("#igTrimBar",ov).hidden=true;$q("#igRevBottom",ov).hidden=false;$q("#igRevSide",ov).hidden=false;
@@ -606,31 +631,63 @@ async function revSend(){
 }
 
 /* ---------- 3. Activity: bubble over the heart + grouped rows (likes, follows, comments) ---------- */
-const BUB={counts:{like:0,comment:0,follow:0},el:null,timer:0};
+const DEL=(()=>{try{return new Set(JSON.parse(localStorage.getItem("igDeletedPosts")||"[]"))}catch(_){return new Set()}})();
+function delSave(){try{localStorage.setItem("igDeletedPosts",JSON.stringify([...DEL].slice(-500)))}catch(_){}}
+const igAlive=n=>!(n&&n.postId&&DEL.has(String(n.postId)));
+/* when a post is deleted, forget its likes/comments in Activity */
+function igWrapDelete(){
+  ["deletePost","removePost","confirmDeletePost","deleteMyPost","deletePostConfirmed"].forEach(name=>{
+    const f=window[name];if(typeof f!=="function"||f.__ig)return;
+    const w=async function(...a){
+      const id=a[0]!=null&&typeof a[0]!=="object"?String(a[0]):(a[0]&&a[0].id?String(a[0].id):"");
+      const had=!!id&&typeof postIndex!=="undefined"&&postIndex.has&&postIndex.has(id);
+      const r=await f.apply(this,a);
+      if(id)setTimeout(()=>{try{if(had&&!postIndex.has(id)){DEL.add(id);delSave();notificationVersion=null;loadNotifications()}}catch(_){}},900);
+      return r;
+    };
+    w.__ig=1;window[name]=w;
+  });
+}
+igWrapDelete();setTimeout(igWrapDelete,1500);
+
+const BUB={el:null,items:[],seen:new Set(),prev:{like:0,follow:0,comment:0},view:""};
+const BUB_SVG={
+  like:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.5c2.1 0 3.8 1.2 5.6 3.3 1.8-2.1 3.5-3.3 5.6-3.3 3.7 0 5.5 3.9 4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
+  follow:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c0-4.7 3.8-8 8.5-8s8.5 3.300 8.5 8z"/></svg>',
+  comment:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.500C6.200 2.500 1.800 6.400 1.800 11.300c0 2.600 1.300 4.900 3.300 6.500L4 21.800l4.300-2.200c1.100.3 2.400.5 3.700.5 5.800 0 10.200-3.900 10.200-8.800S17.800 2.500 12 2.500z"/></svg>'
+};
 const bubType=t=>t==="like"?"like":t==="comment"?"comment":(t==="follow"||t==="follow_request"||t==="follow_accepted")?"follow":null;
 function bubTarget(){
   const c=[...document.querySelectorAll('[data-view="notifications"]')].map(b=>({b,r:(b.querySelector(".navIcon,svg")||b).getBoundingClientRect()})).filter(x=>x.r.width>0&&x.r.height>0);
   return c.length?c[c.length-1].r:null;
 }
-function bubHide(){
-  clearTimeout(BUB.timer);const el=BUB.el;BUB.counts={like:0,comment:0,follow:0};BUB.el=null;
-  if(el){el.classList.add("out");setTimeout(()=>el.remove(),240)}
+function bubCounts(){
+  const c={like:0,follow:0,comment:0};
+  for(const n of BUB.items){if(n.read||BUB.seen.has(n.id)||!igAlive(n))continue;const t=bubType(n.type);if(t)c[t]++}
+  return c;
 }
-function bubDraw(popType){
-  const r=bubTarget();if(!r)return;
-  if(!BUB.el){const el=document.createElement("div");el.className="igBubble";el.setAttribute("role","status");el.onclick=()=>{bubHide();show("notifications")};document.body.appendChild(el);BUB.el=el}
-  const el=BUB.el,c=BUB.counts;
-  el.innerHTML=[["like",iconFill("heart")],["follow",icon("user")],["comment",iconFill("comment")]].filter(([t])=>c[t]>0).map(([t,svg])=>`<span class="igBubItem ${t===popType?"pop":""}">${svg}<b>${c[t]>99?"99+":c[t]}</b></span>`).join("");
+function bubHide(){const el=BUB.el;BUB.el=null;BUB.prev={like:0,follow:0,comment:0};if(el){el.classList.add("out");setTimeout(()=>el.remove(),240)}}
+/* stays up (heart + person + comment with counts) above the Activity tab until you open it */
+function bubDraw(){
+  const c=bubCounts();
+  if(!(c.like+c.follow+c.comment)||document.hidden||typeof currentView==="undefined"||currentView==="notifications"||!currentUser){bubHide();return}
+  const r=bubTarget();if(!r){bubHide();return}
+  if(!BUB.el){const el=document.createElement("div");el.className="igBubble";el.setAttribute("role","status");
+    el.onclick=()=>{BUB.items.forEach(n=>BUB.seen.add(n.id));bubHide();show("notifications")};document.body.appendChild(el);BUB.el=el}
+  const el=BUB.el,prev=BUB.prev;
+  el.innerHTML=["like","follow","comment"].filter(t=>c[t]>0).map(t=>`<span class="igBubItem ${c[t]>prev[t]&&prev[t]!==undefined&&BUB.drawn?"pop":""}">${BUB_SVG[t]}<b>${c[t]>99?"99+":c[t]}</b></span>`).join("");
+  BUB.prev=c;BUB.drawn=true;
   const w=el.offsetWidth,cx=r.left+r.width/2,left=Math.min(Math.max(cx,w/2+8),innerWidth-w/2-8);
   el.style.left=left+"px";el.style.bottom=(innerHeight-r.top+12)+"px";el.style.setProperty("--tx",(cx-left+w/2)+"px");
-  clearTimeout(BUB.timer);BUB.timer=setTimeout(bubHide,5500);
 }
-function bubAdd(list){
-  if(document.hidden||currentView==="notifications")return;
-  let last=null;
-  for(const n of list){const t=bubType(n.type);if(t){BUB.counts[t]++;last=t}}
-  if(last)bubDraw(last);
-}
+function bubSync(items){BUB.items=items||[];bubDraw()}
+/* open Activity = everything counts as seen; leave it and the bubble only returns for new things */
+setInterval(()=>{
+  const v=typeof currentView==="undefined"?"":currentView;
+  if(v!==BUB.view){BUB.view=v;if(v==="notifications"){BUB.items.forEach(n=>BUB.seen.add(n.id));bubHide()}else bubDraw()}
+},500);
+addEventListener("resize",()=>{if(BUB.el)bubDraw()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)bubDraw()});
 function igGroup(rest){
   const out=[],map=new Map();
   for(const n of rest){
@@ -671,12 +728,12 @@ window.loadNotifications=async function(poll=false){
     notificationFails=0;setBadges(d.unread,d.dmUnread);handleDmBanners(d.dmLatest);
     if(d.unchanged)return;
     notificationVersion=d.v??null;
-    const items=(d.notifications||[]).filter(n=>["follow","follow_request","follow_accepted","comment","like"].includes(n.type));
+    const items=(d.notifications||[]).filter(n=>["follow","follow_request","follow_accepted","comment","like"].includes(n.type)).filter(igAlive);
     const incoming=items.filter(n=>!notificationSeenIds.has(n.id));
     const key=items.map(n=>`${n.id}:${n.read?1:0}`).join("|");
-    if(poll&&list.dataset.renderKey===key){items.forEach(n=>notificationSeenIds.add(n.id));notificationPrimed=true;return}
+    if(poll&&list.dataset.renderKey===key){items.forEach(n=>notificationSeenIds.add(n.id));notificationPrimed=true;bubSync(items);return}
     list.dataset.renderKey=key;
-    if(notificationPrimed&&poll&&incoming.length)bubAdd(incoming);
+    bubSync(items);
     items.forEach(n=>notificationSeenIds.add(n.id));notificationPrimed=true;
     list.innerHTML=igRender(items);
   }catch(e){notificationFails=Math.min(notificationFails+1,3)}

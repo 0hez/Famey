@@ -188,3 +188,17 @@ body.igCamOpen{overflow:hidden}
 /* ===== 8. Story videos fill the whole screen (no small box / black bars) ===== */
 #storyViewer video,.storyViewer video,.storyStage video,.storyMedia video,.storyFrame video,.storyContent video,.storySlide video,.storyBody video{
   width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;aspect-ratio:auto!important}
+
+/* ===== 9. Camera fills the whole screen, like Instagram (no box, no bars) ===== */
+.igCamView{position:absolute!important;inset:0!important;border-radius:0!important;margin:0!important}
+.igCamTop{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+.igCamSettings{top:calc(env(safe-area-inset-top,0px) + 64px)}
+.igCamLayoutPill{top:calc(env(safe-area-inset-top,0px) + 66px)}
+.igCamBar{position:absolute;left:0;right:0;bottom:0;z-index:3;background:linear-gradient(#0000,#0008)}
+.igCamTools{bottom:calc(150px + 66px + env(safe-area-inset-bottom,0px))}
+.igCamCapture{bottom:calc(14px + 66px + env(safe-area-inset-bottom,0px))}
+.igCamFxName{bottom:calc(116px + 66px + env(safe-area-inset-bottom,0px))}
+.igCamZoom{bottom:calc(128px + 66px + env(safe-area-inset-bottom,0px))}
+
+/* ===== 10. Trim: playhead shows where the video is right now ===== */
+.igTrimHead{position:absolute;top:0;bottom:0;left:0;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px #0008,0 0 8px #0008;pointer-events:none;z-index:3}
