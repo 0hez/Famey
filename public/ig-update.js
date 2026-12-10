@@ -35,7 +35,7 @@ function pixelFilter(d,f){
     d[i]=r;d[i+1]=g;d[i+2]=b;
   }
 }
-const CAM={stream:null,mode:"story",facing:"user",rec:null,chunks:[],tick:0,t0:0,secs:0,thumb:"",ov:null,starting:false,filter:0,grid:false,timer:0,flash:false,torch:false,counting:0,lastTap:0,cv:null,cx:null,raf:0,boom:false,layout:false,slots:[],nameT:0,zoom:1,zoomT:1,bg:null,zEl:null};
+const CAM={stream:null,mode:"story",facing:"user",rec:null,chunks:[],tick:0,t0:0,secs:0,thumb:"",ov:null,starting:false,filter:0,grid:false,timer:0,flash:false,torch:false,counting:0,lastTap:0,cv:null,cx:null,raf:0,boom:false,layout:false,slots:[],nameT:0,zoom:1,zoomT:1,bg:null,zEl:null,fill:false,fxT:0};
 const ICON={
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -75,6 +75,7 @@ function camBuild(){
       <button type="button" class="igCamBtn" id="igCamSettingsBtn" aria-label="Settings">${ICON.gear}</button>
     </div>
     <div class="igCamSettings" id="igCamSettings" hidden>
+      <label><span>Fill screen (crops)</span><button type="button" class="igSw" id="igCamFillBtn" aria-label="Fill screen"></button></label>
       <label><span>Grid</span><button type="button" class="igSw" id="igCamGridBtn" aria-label="Grid"></button></label>
       <label><span>Timer</span><div class="igSeg" id="igCamTimerSeg"><button type="button" data-t="0" class="on">Off</button><button type="button" data-t="3">3s</button><button type="button" data-t="10">10s</button></div></label>
     </div>
@@ -88,7 +89,7 @@ function camBuild(){
     </div>
     <div class="igCamFxName" id="igCamFxName"></div>
     <div class="igCamCapture">
-      <div class="igCamFx" id="igCamFilters">${FILTERS.map((f,i)=>`<button type="button" data-i="${i}" class="${i===CAM.filter?"on":""}" aria-label="${f.n}"><i style="filter:${fCss(f)};background:${FX_SAMPLE}"></i></button>`).join("")}</div>
+      <div class="igCamFx" id="igCamFilters">${FILTERS.map((f,i)=>`<button type="button" data-i="${i}" class="${i===CAM.filter?"on":""}" aria-label="${f.n}"><i style="filter:${fCss(f)}"></i></button>`).join("")}</div>
       <button type="button" class="igCamShutter" id="igCamShutter" aria-label="Tap for photo, hold for video"><span></span></button>
     </div>
   </div>
@@ -108,6 +109,12 @@ function camBuild(){
   ov.querySelectorAll(".igCamModes button").forEach(b=>b.onclick=()=>{CAM.mode=b.dataset.m;camModeUI()});
   $q("#igCamFilters",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;CAM.filter=+b.dataset.i;camFilterUI(true)});
   $q("#igCamSettingsBtn",ov).onclick=()=>{const s=$q("#igCamSettings",ov);s.hidden=!s.hidden};
+  $q("#igCamFillBtn",ov).onclick=()=>{CAM.fill=!CAM.fill;$q("#igCamFillBtn",ov).classList.toggle("on",CAM.fill)};
+  /* filters: scroll the row under the shutter to pick one, like Instagram */
+  (()=>{const fx=$q("#igCamFilters",ov);let t=0;fx.addEventListener("scroll",()=>{clearTimeout(t);t=setTimeout(()=>{
+    const r=fx.getBoundingClientRect(),cx=r.left+r.width/2;let best=-1,bd=1e9;
+    fx.querySelectorAll("button[data-i]").forEach(b=>{const q=b.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-cx);if(d<bd){bd=d;best=+b.dataset.i}});
+    if(best>=0&&best!==CAM.filter){CAM.filter=best;camFilterUI(true)}},90)},{passive:true})})();
   $q("#igCamGridBtn",ov).onclick=()=>{CAM.grid=!CAM.grid;$q("#igCamGrid",ov).hidden=!CAM.grid;$q("#igCamGridBtn",ov).classList.toggle("on",CAM.grid)};
   $q("#igCamTimerSeg",ov).addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;CAM.timer=+b.dataset.t;
     ov.querySelectorAll("#igCamTimerSeg button").forEach(x=>x.classList.toggle("on",x===b))});
@@ -200,9 +207,22 @@ function camLoop(){
     }
     const W=c.width,H=c.height,vw=v.videoWidth,vh=v.videoHeight,x=CAM.cx;
     CAM.zoom+=(CAM.zoomT-CAM.zoom)*.25;if(Math.abs(CAM.zoomT-CAM.zoom)<.003)CAM.zoom=CAM.zoomT;
-    /* fills the whole screen like Instagram (no bars, no blur) */
-    const s=Math.max(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;
-    x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);
+    /* Default: show the WHOLE camera picture (no crop = no "zoomed in" selfie), soft blurred fill behind it.
+       "Fill screen" in camera settings switches back to edge-to-edge crop. */
+    if(CAM.fill){const s=Math.max(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh)}
+    else{
+      const b=CAM.bg||(CAM.bg=document.createElement("canvas")),bw=24,bh=Math.max(2,Math.round(24*H/W));
+      if(b.width!==bw||b.height!==bh){b.width=bw;b.height=bh}
+      const bx=b.getContext("2d"),bs=Math.max(bw/vw,bh/vh);bx.drawImage(v,(bw-vw*bs)/2,(bh-vh*bs)/2,vw*bs,vh*bs);
+      x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(b,0,0,W,H);x.fillStyle="rgba(0,0,0,.28)";x.fillRect(0,0,W,H);
+      const s=Math.min(W/vw,H/vh)*CAM.zoom,dw=vw*s,dh=vh*s;x.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);
+    }
+    /* live preview inside the filter circles (refreshed twice a second) */
+    const now=performance.now();
+    if(now-CAM.fxT>500&&!CAM.rec){CAM.fxT=now;const fx=$q("#igCamFilters",ov);
+      if(fx&&!fx.classList.contains("hide")){const t=CAM.fxC||(CAM.fxC=document.createElement("canvas"));t.width=t.height=72;
+        const m=Math.min(vw,vh);t.getContext("2d").drawImage(v,(vw-m)/2,(vh-m)/2,m,m,0,0,72,72);
+        try{const u="url("+t.toDataURL("image/jpeg",.6)+")";fx.style.setProperty("--fxprev",u)}catch(_){}}}
     const z=CAM.zEl||(CAM.zEl=$q("#igCamZoom",ov));
     if(z){const show=!!CAM.rec&&CAM.zoom>1.02;if(z.hidden===show)z.hidden=!show;if(show)z.textContent=CAM.zoom.toFixed(1)+"x"}
   }
@@ -214,7 +234,7 @@ async function camStart(){
     camStop();
     const v=$q("#igCamVideo",CAM.ov);
     const s=await camGetStream();
-    CAM.stream=s;v.srcObject=s;CAM.cv.classList.toggle("mirror",CAM.facing==="user");
+    CAM.stream=s;v.srcObject=s;CAM.cv.classList.toggle("mirror",CAM.facing==="user");CAM.ov.classList.toggle("selfie",CAM.facing==="user");
     CAM.cv.style.setProperty("filter",fCss(FILTERS[CAM.filter]));
     try{await v.play()}catch(_){}
     CAM.flash=false;CAM.torch=false;CAM.zoom=CAM.zoomT=1;
@@ -741,27 +761,45 @@ function igGroup(rest){
   }
   return out;
 }
+/* ---------- Activity (clean list): tabs, one row style, unread dot, post thumbnail on the right ---------- */
+const ACT={items:[],tab:"all"};
+const acName=u=>`<b class="acName">${nameHTML(u)}${verifiedBadge(u)}</b>`;
 function igWho(items){
-  const t=x=>`<b>${userTag(x.fromUser||x.from)}</b>`;
+  const t=x=>acName(x.fromUser||x.from);
   if(items.length===1)return t(items[0]);
   if(items.length===2)return `${t(items[0])} and ${t(items[1])}`;
   const o=items.length-2;return `${t(items[0])}, ${t(items[1])} and ${o} other${o>1?"s":""}`;
+}
+function acThumb(f){
+  if(!f.postId)return "";const p=postIndex.get(String(f.postId));if(!p)return `<span class="acThumb"></span>`;
+  const u=window.creatorHubApiUrl(p.thumbnailUrl||p.thumbnail||p.previewUrl||p.mediaUrl||"");
+  return `<span class="acThumb">${u?`<img src="${esc(u)}" loading="lazy" alt="">`:""}</span>`;
 }
 function igRow(g){
   const f=g.items[0],read=g.items.every(n=>n.read);
   const text=g.items.length>1?(g.kind==="like"?"liked your post.":"started following you."):notifText(f);
   const go=f.postId?`openPostDetail('${esc(f.postId)}')`:`viewUser('${esc(f.from)}')`;
-  const ic=f.type==="like"?`<span class="notifIcon like">${iconFill("heart")}</span>`:f.type==="comment"?`<span class="notifIcon">${iconFill("comment")}</span>`:(f.type==="follow"||f.type==="follow_request")?`<span class="notifIcon">${icon("user")}</span>`:"";
-  const prev=f.postId?`<span class="notifPostPreview">${(()=>{const p=postIndex.get(String(f.postId));if(!p)return "";const u=window.creatorHubApiUrl(p.thumbnailUrl||p.thumbnail||p.previewUrl||p.mediaUrl||"");return p.type==="video"?`<img src="${esc(u)}" loading="lazy" alt="Video preview">`:u?`<img src="${esc(u)}" loading="lazy" alt="Post preview">`:""})()}</span>`:"";
-  return `<button class="notification ${read?"":"unread"}" onclick="${go}">${avatarHTML(f.fromUser||f.from,"notifAvatar")}<span>${igWho(g.items)} ${text} <small>${timeAgo(f.createdAt)}</small></span>${ic}${prev}</button>`;
+  const av=g.items.length>1
+    ?`<span class="acAv two">${avatarHTML(g.items[1].fromUser||g.items[1].from,"notifAvatar")}${avatarHTML(f.fromUser||f.from,"notifAvatar")}</span>`
+    :`<span class="acAv">${avatarHTML(f.fromUser||f.from,"notifAvatar")}</span>`;
+  const right=f.postId?acThumb(f):`<span class="acBtn">View</span>`;
+  return `<button class="acRow ${read?"":"unread"}" onclick="${go}">${av}<span class="acText">${igWho(g.items)} <span class="acWhat">${text}</span> <time>${timeAgo(f.createdAt)}</time></span>${right}</button>`;
 }
+const AC_TABS=[["all","All"],["like","Likes"],["comment","Comments"],["follow","Follows"]];
+function acTabsHTML(){return `<div class="acTabs" role="tablist">${AC_TABS.map(([k,l])=>`<button type="button" role="tab" data-ac="${k}" class="${ACT.tab===k?"on":""}" aria-selected="${ACT.tab===k}">${l}</button>`).join("")}</div>`}
 function igRender(items){
-  const reqs=items.filter(n=>n.type==="follow_request"),rest=items.filter(n=>n.type!=="follow_request");
+  ACT.items=items;
+  const want=n=>ACT.tab==="all"||(ACT.tab==="follow"?/follow/.test(n.type):n.type===ACT.tab);
+  const shown=items.filter(want);
+  const reqs=shown.filter(n=>n.type==="follow_request"),rest=shown.filter(n=>n.type!=="follow_request");
   let last="";
-  const reqHTML=reqs.length?`<div class="notifGroup">Follow requests</div>`+reqs.map(n=>`<div class="notification ${n.read?"":"unread"}"><button class="userLink" onclick="viewUser('${esc(n.from)}')">${avatarHTML(n.fromUser||n.from,"notifAvatar")}<span><b>${userTag(n.fromUser||n.from)}</b> ${notifText(n)} <small>${timeAgo(n.createdAt)}</small></span></button><div class="requestActions"><button class="btnGradient sm" onclick="handleRequest('${esc(n.from)}','acceptRequest')">Confirm</button><button class="btnSoft sm" onclick="handleRequest('${esc(n.from)}','denyRequest')">Delete</button></div></div>`).join(""):"";
-  const body=igGroup(rest).map(g=>{const b=notifBucket(g.items[0].createdAt),head=b!==last?`<div class="notifGroup">${b}</div>`:"";last=b;return head+igRow(g)}).join("");
-  return reqHTML+body||`<div class="empty"><div class="emptyIcon">${icon("heart")}</div><h3>Activity on your posts</h3><p class="muted">When someone likes, comments or follows you, you'll see it here.</p></div>`;
+  const reqHTML=reqs.length?`<div class="acHead">Follow requests</div>`+reqs.map(n=>`<div class="acRow req ${n.read?"":"unread"}"><button class="acRowMain" onclick="viewUser('${esc(n.from)}')"><span class="acAv">${avatarHTML(n.fromUser||n.from,"notifAvatar")}</span><span class="acText">${acName(n.fromUser||n.from)} <span class="acWhat">wants to follow you.</span> <time>${timeAgo(n.createdAt)}</time></span></button><span class="acReqBtns"><button class="acBtn pri" onclick="handleRequest('${esc(n.from)}','acceptRequest')">Confirm</button><button class="acBtn" onclick="handleRequest('${esc(n.from)}','denyRequest')">Delete</button></span></div>`).join(""):"";
+  const body=igGroup(rest).map(g=>{const b=notifBucket(g.items[0].createdAt),head=b!==last?`<div class="acHead">${b.charAt(0).toUpperCase()+b.slice(1).toLowerCase()}</div>`:"";last=b;return head+igRow(g)}).join("");
+  const empty=`<div class="acEmpty"><div class="acEmptyIc">${icon("heart")}</div><h3>${ACT.tab==="all"?"No activity yet":"Nothing here yet"}</h3><p>Likes, comments and new followers on your account show up here.</p></div>`;
+  return `<div class="acList">${acTabsHTML()}${(reqHTML+body)||empty}</div>`;
 }
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".acTabs button[data-ac]");if(!b)return;
+  ACT.tab=b.dataset.ac;const list=document.getElementById("notificationList");if(list){list.innerHTML=igRender(ACT.items);list.dataset.renderKey=""}});
 window.loadNotifications=async function(poll=false){
   const list=$("notificationList");
   if(!currentUser){list.innerHTML='<div class="empty"><h3>Log in to see notifications</h3></div>';return}
@@ -802,4 +840,154 @@ window.loadNotifications=async function(poll=false){
   },true);
 })();
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
+})();
+
+/* ===================== Blue Starr: story bar sync, brand, Site look (mod tool) ===================== */
+(function(){
+"use strict";
+/* ---------- Story bar follows the video's real playback position (no drift, no jumps) ---------- */
+const SB={v:null,src:"",idx:-1,raf:0,endT:0};
+function sbTracks(root){
+  const cands=root.querySelectorAll('[class*="progress" i],[class*="bar" i],[class*="seg" i],[class*="track" i]');
+  for(const c of cands){
+    const kids=[...c.children];if(!kids.length)continue;
+    if(kids.every(k=>{const r=k.getBoundingClientRect();return k.children.length===1&&r.height>0&&r.height<=8&&r.width>0}))return kids;
+  }
+  return null;
+}
+function sbVideo(root){return [...root.querySelectorAll("video")].find(v=>{const r=v.getBoundingClientRect();return r.width>40&&r.height>40&&getComputedStyle(v).visibility!=="hidden"})||null}
+function sbSet(fill,p){
+  const st=fill.style;st.setProperty("transition","none","important");st.setProperty("animation","none","important");
+  st.setProperty("transform","none","important");st.setProperty("width",(p*100).toFixed(3)+"%","important");
+}
+function sbLoop(){
+  SB.raf=0;const root=document.getElementById("storyViewer");
+  if(!root||!root.classList.contains("show")){SB.v=null;SB.src="";SB.idx=-1;return}
+  const v=sbVideo(root),tr=sbTracks(root);
+  if(v&&tr){
+    const src=v.currentSrc||v.src||"";
+    if(v!==SB.v||src!==SB.src){
+      SB.v=v;SB.src=src;
+      /* the active segment = first one that isn't already full when this video appears */
+      SB.idx=tr.findIndex(k=>{const f=k.firstElementChild;return f.getBoundingClientRect().width<k.getBoundingClientRect().width*.98});
+      if(SB.idx<0)SB.idx=tr.length-1;
+      v.addEventListener("ended",()=>{clearTimeout(SB.endT);SB.endT=setTimeout(()=>{
+        /* if the story didn't move on by itself, move it on */
+        if(SB.v===v&&(v.currentSrc||v.src)===SB.src){const n=root.querySelector('[class*="next" i],[aria-label*="next" i]');if(n)n.click()}},450)},{once:true});
+    }
+    const d=v.duration;
+    if(isFinite(d)&&d>0&&tr[SB.idx]){
+      sbSet(tr[SB.idx].firstElementChild,Math.min(1,v.currentTime/d));
+      tr.forEach((k,i)=>{if(i<SB.idx)sbSet(k.firstElementChild,1);else if(i>SB.idx)sbSet(k.firstElementChild,0)});
+    }
+  }else if(SB.v){SB.v=null;SB.src="";SB.idx=-1}
+  SB.raf=requestAnimationFrame(sbLoop);
+}
+new MutationObserver(()=>{const r=document.getElementById("storyViewer");if(r&&r.classList.contains("show")&&!SB.raf)SB.raf=requestAnimationFrame(sbLoop)})
+  .observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class"],childList:true});
+
+/* ---------- Brand: Blue Starr ---------- */
+const BRAND="Blue Starr",OLD=/Creator\s?Hub/gi;
+function brandFix(){
+  document.querySelectorAll(".logoText,.authLogo").forEach(e=>{if(e.textContent.trim()!==BRAND)e.textContent=BRAND});
+  if(OLD.test(document.title))document.title=document.title.replace(OLD,BRAND);OLD.lastIndex=0;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;
+    return p&&!p.closest("script,style,textarea,input,[contenteditable='true']")&&/Creator\s?Hub/i.test(n.nodeValue)?1:2}});
+  const hit=[];while(w.nextNode())hit.push(w.currentNode);hit.forEach(n=>n.nodeValue=n.nodeValue.replace(OLD,BRAND));
+}
+let bT=0;const brandSoon=()=>{clearTimeout(bT);bT=setTimeout(brandFix,150)};
+new MutationObserver(brandSoon).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+brandFix();
+
+/* ---------- Site look editor (button in the mod tools) ---------- */
+const FONTS={"System":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","Inter":"Inter","Manrope":"Manrope","Poppins":"Poppins","Space Grotesk":"Space Grotesk","Outfit":"Outfit","Sora":"Sora","DM Sans":"DM Sans","Nunito":"Nunito","Playfair Display":"Playfair Display"};
+const LOGO_FONTS={"Great Vibes":"Great Vibes","Pacifico":"Pacifico","Dancing Script":"Dancing Script","Satisfy":"Satisfy","Playfair Display":"Playfair Display","Same as text":""};
+const PRESETS={
+  "Blue Starr":{font:"Inter",logoFont:"Great Vibes",a1:"#2f80ff",a2:"#7cd4ff",bg:"#070b18",surface:"#0f1630",text:"#eaf1ff",radius:14,scale:100,anim:true,speed:8,aurora:true,btn:"pill",glow:true},
+  "Midnight":{font:"Manrope",logoFont:"Playfair Display",a1:"#8b5cf6",a2:"#22d3ee",bg:"#05050a",surface:"#111118",text:"#f2f2f7",radius:12,scale:100,anim:true,speed:10,aurora:false,btn:"rounded",glow:false},
+  "Clean light":{font:"DM Sans",logoFont:"Satisfy",a1:"#1d6bff",a2:"#00b3ff",bg:"#f6f8fc",surface:"#ffffff",text:"#0d1426",radius:12,scale:100,anim:false,speed:8,aurora:false,btn:"rounded",glow:false},
+  "Sunset":{font:"Poppins",logoFont:"Pacifico",a1:"#ff5e62",a2:"#ffb347",bg:"#140a10",surface:"#22121a",text:"#fff1ec",radius:18,scale:100,anim:true,speed:6,aurora:true,btn:"pill",glow:true},
+  "Mono":{font:"Space Grotesk",logoFont:"",a1:"#ffffff",a2:"#9a9a9a",bg:"#000000",surface:"#121212",text:"#ffffff",radius:4,scale:100,anim:false,speed:8,aurora:false,btn:"square",glow:false}
+};
+const KEY="bsLook";
+let LOOK;try{LOOK={...PRESETS["Blue Starr"],...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(_){LOOK={...PRESETS["Blue Starr"]}}
+function gfont(name){if(!name||name==="System"||document.querySelector(`link[data-bsf="${name}"]`))return;
+  const l=document.createElement("link");l.rel="stylesheet";l.dataset.bsf=name;
+  l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(name)+":wght@400;500;600;700;800&display=swap";document.head.appendChild(l)}
+function lookApply(){
+  const L=LOOK,ff=FONTS[L.font]||L.font,lf=L.logoFont?`'${L.logoFont}'`:`'${ff}'`;
+  gfont(L.font);gfont(L.logoFont);
+  const br=L.btn==="pill"?"999px":L.btn==="square"?"4px":"10px",grad=`linear-gradient(100deg,${L.a1},${L.a2},${L.a1})`;
+  let el=document.getElementById("bsLookCss");if(!el){el=document.createElement("style");el.id="bsLookCss";document.head.appendChild(el)}
+  el.textContent=`
+:root{--bg:${L.bg}!important;--surface:${L.surface}!important;--card:${L.surface}!important;--panel:${L.surface}!important;--text:${L.text}!important;--fg:${L.text}!important;
+  --accent:${L.a1}!important;--accent2:${L.a2}!important;--bsA1:${L.a1};--bsA2:${L.a2};--bsR:${L.radius}px;--bsBtnR:${br}}
+html{font-size:${L.scale}%}
+html,body{background:${L.bg}!important;color:${L.text}}
+body,button,input,textarea,select{font-family:'${ff}',-apple-system,system-ui,sans-serif!important}
+.logoText,.authLogo{font-family:${lf},cursive!important;background-image:${grad}!important;background-size:300% 100%!important;
+  ${L.anim?`animation:bsShift ${L.speed}s linear infinite!important;`:"animation:none!important;"}}
+h1{background-image:${grad};background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;${L.anim?`animation:bsShift ${L.speed}s linear infinite;`:""}}
+.btnGradient{background:${grad}!important;background-size:200% 100%!important;color:#fff!important;border-radius:${br}!important}
+.btnSoft,.acBtn,.acTabs button{border-radius:${br}!important}
+.acTabs button.on{background:${L.a1}!important;border-color:${L.a1}!important;color:#fff!important}
+.acRow.unread::before,.igSw.on{background:${L.a1}!important}
+.modal .card,.sheet,.card{border-radius:var(--bsR)!important}
+${L.glow?`.btnGradient{box-shadow:0 6px 22px ${L.a1}55!important}`:""}
+${L.aurora?`body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 20% 15%,${L.a1}2e,transparent 70%),radial-gradient(35% 30% at 85% 80%,${L.a2}24,transparent 70%);
+  ${L.anim?`animation:bsAurora ${L.speed*3}s ease-in-out infinite alternate;`:""}}`:""}
+@keyframes bsShift{to{background-position:300% 0}}
+@keyframes bsAurora{to{transform:translate3d(6%,4%,0) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.logoText,.authLogo,h1,body::before{animation:none!important}}`;
+}
+function lookSave(){try{localStorage.setItem(KEY,JSON.stringify(LOOK))}catch(_){}}
+lookApply();
+
+function row(label,inner){return `<label class="bsRow"><span>${label}</span>${inner}</label>`}
+function sel(k,opts){return `<select data-k="${k}">${Object.keys(opts).map(o=>`<option${LOOK[k]===(o==="Same as text"?"":o)||LOOK[k]===o?" selected":""} value="${o==="Same as text"?"":o}">${o}</option>`).join("")}</select>`}
+function col(k){return `<input type="color" data-k="${k}" value="${LOOK[k]}">`}
+function rng(k,min,max,unit){return `<span class="bsRng"><input type="range" data-k="${k}" min="${min}" max="${max}" value="${LOOK[k]}"><output>${LOOK[k]}${unit}</output></span>`}
+function sw(k){return `<button type="button" class="bsSw ${LOOK[k]?"on":""}" data-sw="${k}" aria-pressed="${!!LOOK[k]}"></button>`}
+function seg(k,opts){return `<span class="bsSeg">${opts.map(o=>`<button type="button" data-seg="${k}" data-v="${o}" class="${LOOK[k]===o?"on":""}">${o[0].toUpperCase()+o.slice(1)}</button>`).join("")}</span>`}
+function panelHTML(){return `<div class="bsSheet" role="dialog" aria-label="Site look">
+  <header><h2>Site look</h2><button type="button" class="bsX" data-act="close" aria-label="Close">✕</button></header>
+  <div class="bsBody">
+    <section><h3>Presets</h3><div class="bsPresets">${Object.keys(PRESETS).map(n=>`<button type="button" data-preset="${n}" style="--p1:${PRESETS[n].a1};--p2:${PRESETS[n].a2};--pb:${PRESETS[n].bg}"><i></i>${n}</button>`).join("")}</div></section>
+    <section><h3>Text</h3>${row("Font",sel("font",FONTS))}${row("Logo font",sel("logoFont",LOGO_FONTS))}${row("Text size",rng("scale",85,120,"%"))}</section>
+    <section><h3>Colours</h3>${row("Accent",col("a1"))}${row("Second accent",col("a2"))}${row("Background",col("bg"))}${row("Cards & panels",col("surface"))}${row("Text colour",col("text"))}</section>
+    <section><h3>Motion</h3>${row("Animated colours",sw("anim"))}${row("Animation speed",rng("speed",3,20,"s"))}${row("Glow background",sw("aurora"))}${row("Button glow",sw("glow"))}</section>
+    <section><h3>Shape</h3>${row("Buttons",seg("btn",["pill","rounded","square"]))}${row("Card corners",rng("radius",0,28,"px"))}</section>
+  </div>
+  <footer><button type="button" data-act="reset">Reset to Blue Starr</button><button type="button" class="pri" data-act="close">Done</button></footer>
+</div>`}
+function openLook(){
+  let ov=document.getElementById("bsLook");if(ov)ov.remove();
+  ov=document.createElement("div");ov.id="bsLook";ov.innerHTML=panelHTML();document.body.appendChild(ov);
+  const set=(k,v)=>{LOOK[k]=v;lookApply();lookSave()};
+  ov.addEventListener("input",e=>{const t=e.target,k=t.dataset.k;if(!k)return;const v=t.type==="range"?+t.value:t.value;set(k,v);
+    const o=t.parentElement.querySelector("output");if(o)o.textContent=v+(k==="scale"?"%":k==="speed"?"s":"px")});
+  ov.addEventListener("click",e=>{
+    if(e.target===ov)return ov.remove();
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.sw){set(b.dataset.sw,!LOOK[b.dataset.sw]);b.classList.toggle("on",LOOK[b.dataset.sw]);b.setAttribute("aria-pressed",LOOK[b.dataset.sw])}
+    else if(b.dataset.seg){set(b.dataset.seg,b.dataset.v);b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}
+    else if(b.dataset.preset){LOOK={...PRESETS[b.dataset.preset]};lookApply();lookSave();openLook()}
+    else if(b.dataset.act==="reset"){LOOK={...PRESETS["Blue Starr"]};lookApply();lookSave();openLook()}
+    else if(b.dataset.act==="close")ov.remove();
+  });
+}
+window.openSiteLook=openLook;
+/* put a "Site look" button inside the mod tools; admins also get a small shortcut if no mod panel is on screen */
+const isAdmin=()=>{try{const u=window.currentUser||(typeof currentUser!=="undefined"?currentUser:null);return !!u&&(u.role==="admin"||u.isAdmin||u.admin===true||String(u.username||u.id||"").toLowerCase()==="admin")}catch(_){return false}};
+function injectBtn(){
+  const heads=[...document.querySelectorAll("h1,h2,h3,h4,.sheetTitle,.modalTitle")].filter(h=>/\b(mod(erator)?\s*tools?|mod\s*panel|admin\s*(panel|tools))\b/i.test(h.textContent)&&h.getBoundingClientRect().width>0);
+  heads.forEach(h=>{const box=h.parentElement;if(!box||box.querySelector(".bsModBtn"))return;
+    const b=document.createElement("button");b.type="button";b.className="bsModBtn";b.innerHTML="🎨 <span>Site look</span><small>Fonts, colours, animation, buttons</small>";b.onclick=openLook;h.insertAdjacentElement("afterend",b)});
+  let fab=document.getElementById("bsFab");
+  if(isAdmin()&&!heads.length){if(!fab){fab=document.createElement("button");fab.id="bsFab";fab.type="button";fab.setAttribute("aria-label","Site look");fab.textContent="🎨";fab.onclick=openLook;document.body.appendChild(fab)}}
+  else if(fab)fab.remove();
+}
+let iT=0;new MutationObserver(()=>{clearTimeout(iT);iT=setTimeout(injectBtn,250)}).observe(document.documentElement,{subtree:true,childList:true});
+injectBtn();
 })();
