@@ -1,6 +1,25 @@
 // CreatorHub API (Node + Postgres on Render).
 // Ported from the Supabase Edge Function: the same handler, now backed by ./compat.js.
 import { createClient } from "./compat.js";
+import { query as viralQuery } from "./db.js";
+/* Go viral numbers, kept in their own table so they never touch real likes, comments or profiles */
+let viralTable = null;
+const viralReady = () => viralTable || (viralTable = viralQuery("create table if not exists ch_viral (username text primary key, data jsonb not null, updated_at timestamptz not null default now())").catch((e) => { viralTable = null; throw e; }));
+async function viralRead(username) {
+  try { await viralReady(); const r = await viralQuery("select data from ch_viral where username = $1", [username]); return r.rows[0]?.data || null; }
+  catch (e) { console.error("viral read:", e.message); return null; }
+}
+function viralClean(body) {
+  const num = (v) => Math.min(1e9, Math.max(0, Math.floor(Number(v) || 0)));
+  const posts = {};
+  for (const [id, t] of Object.entries(body.tally || {}).slice(-60)) {
+    posts[String(id).slice(0, 100)] = { l: num(t?.l), n: num(t?.n), c: (Array.isArray(t?.c) ? t.c : []).slice(-20)
+      .filter((c) => /^bot-[0-9-]+$/.test(c?.id) && /^[a-z0-9._]{2,40}$/.test(c?.username))
+      .map((c) => ({ id: c.id, username: c.username, text: String(c.text || "").slice(0, 80), createdAt: String(c.createdAt || "").slice(0, 30) })) };
+  }
+  return { fol: num(body.fol), posts };
+}
+
 const env = (key) => process.env[key];
 
 const corsHeaders = {
@@ -149,7 +168,10 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
     if (profileError || !profile) return null;
     return { authUser: authData.user, profile };
   }
+  const viralCache = new Map();
+  const viralFor = (name) => { if (!viralCache.has(name)) viralCache.set(name, viralRead(name)); return viralCache.get(name); };
   const postPublic = async (row     , viewer = "") => {
+    const viral = (await viralFor(row.author_username))?.posts?.[row.id] || null;
     const data = row?.post_data && typeof row.post_data === "object" ? row.post_data : {};
     const likedBy = Array.isArray(data.likedBy) ? data.likedBy : [];
     const comments = Array.isArray(data.comments) ? data.comments : [];
@@ -157,7 +179,7 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
     if (data.mediaPath) { const { data: signedMedia } = await admin.storage.from("creatorhub-media").createSignedUrl(data.mediaPath, 3600); mediaUrl = signedMedia?.signedUrl || ""; }
     let thumbnailUrl = data.thumbnailUrl || data.thumbnail_url || "";
     if (data.thumbnailPath) { const { data: signedThumbnail } = await admin.storage.from("creatorhub-media").createSignedUrl(data.thumbnailPath, 604800); thumbnailUrl = signedThumbnail?.signedUrl || thumbnailUrl; }
-    return { ...data, mediaUrl, thumbnailUrl, thumbnail_url: thumbnailUrl, id: row.id, username: row.author_username, createdAt: row.created_at, likes: Number(data.likes ?? likedBy.length), liked: !!viewer && likedBy.includes(viewer), comments: comments.slice(-20).map((c     ) => ({ ...c, likedBy: undefined, likes: Array.isArray(c.likedBy) ? c.likedBy.length : Number(c.likes || 0), liked: !!viewer && Array.isArray(c.likedBy) && c.likedBy.includes(viewer) })), commentCount: comments.length, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(String(row.author_username).toLowerCase()), isFounder: false };
+    return { ...data, viral, mediaUrl, thumbnailUrl, thumbnail_url: thumbnailUrl, id: row.id, username: row.author_username, createdAt: row.created_at, likes: Number(data.likes ?? likedBy.length), liked: !!viewer && likedBy.includes(viewer), comments: comments.slice(-20).map((c     ) => ({ ...c, likedBy: undefined, likes: Array.isArray(c.likedBy) ? c.likedBy.length : Number(c.likes || 0), liked: !!viewer && Array.isArray(c.likedBy) && c.likedBy.includes(viewer) })), commentCount: comments.length, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(String(row.author_username).toLowerCase()), isFounder: false };
   };
 
   // Username/password authentication (accounts and sessions live in Postgres). A synthetic internal
@@ -857,7 +879,7 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const visible = !meta.isPrivate || profile.username === viewer || followers.includes(viewer);
       const { data: rows, error } = await admin.from("ch_posts").select("id,author_username,post_data,created_at").eq("author_username", profile.username).order("created_at", { ascending: false }).limit(limit);
       if (error) return json({ ok: false, error: "Could not load profile posts." }, 500);
-      return json({ ...meta, username: profile.username, displayName: meta.displayName || profile.username, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(profile.username.toLowerCase()), isFounder: false, posts: visible ? (await Promise.all((rows || []).map((row     ) => postPublic(row, viewer)))).map((p     ) => ({ ...p, displayBadges: Array.isArray(meta.displayBadges) ? meta.displayBadges.slice(0,2) : [], nameColor: meta.nameColor || "default" })) : [], nextCursor: "", followers: visible ? followers : [], following: visible ? following : [], followerCount: followers.length, followingCount: following.length, postCount: rows?.length || 0, isFollowing: !!viewer && followers.includes(viewer), requestPending: !!viewer && (followerRows || []).some((x     ) => x.follower_username === viewer && x.follow_data?.status === "pending"), incomingRequest: profile.username === viewer && (followerRows || []).some((x     ) => x.follow_data?.status === "pending") });
+      return json({ ...meta, viralFollowers: (await viralFor(profile.username))?.fol || 0, username: profile.username, displayName: meta.displayName || profile.username, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(profile.username.toLowerCase()), isFounder: false, posts: visible ? (await Promise.all((rows || []).map((row     ) => postPublic(row, viewer)))).map((p     ) => ({ ...p, displayBadges: Array.isArray(meta.displayBadges) ? meta.displayBadges.slice(0,2) : [], nameColor: meta.nameColor || "default" })) : [], nextCursor: "", followers: visible ? followers : [], following: visible ? following : [], followerCount: followers.length, followingCount: following.length, postCount: rows?.length || 0, isFollowing: !!viewer && followers.includes(viewer), requestPending: !!viewer && (followerRows || []).some((x     ) => x.follower_username === viewer && x.follow_data?.status === "pending"), incomingRequest: profile.username === viewer && (followerRows || []).some((x     ) => x.follow_data?.status === "pending") });
     }
     const search = cleanUsername(url.searchParams.get("search"));
     if (search) {
@@ -904,6 +926,11 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const { error: metaError } = await admin.from("ch_media_assets").upsert({ id: chunkId, owner_username: username, object_path: path, media_type: contentType, metadata: { uploadId, index, filename: String(form.get("filename") || "media"), kind: String(form.get("kind") || "post") } }, { onConflict: "id" });
       if (metaError) { await mediaBucket.remove([path]).catch(() => undefined); return json({ ok: false, error: "Could not save upload metadata." }, 500); }
       return json({ ok: true, index });
+    }
+    if (requestedAction === "viralsync") {
+      await viralReady();
+      await viralQuery("insert into ch_viral (username, data) values ($1, $2) on conflict (username) do update set data = excluded.data, updated_at = now()", [username, JSON.stringify(viralClean(body))]);
+      return json({ ok: true });
     }
     const postId = String(body.postId || "").slice(0, 100);
     if (requestedAction === "finalizeupload" || requestedAction === "finalizestory") {
