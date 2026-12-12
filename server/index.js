@@ -68,7 +68,7 @@ async function serveStorage(req, res, url) {
   const meta = await query("SELECT content_type, size FROM storage_objects WHERE bucket = $1 AND path = $2", [bucket, objectPath]);
   if (!meta.rows[0]) return sendJson(res, 404, { ok: false, error: "Media not found." });
   const total = Number(meta.rows[0].size);
-  const base = { ...CORS, "Content-Type": meta.rows[0].content_type, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin" };
+  const base = { ...CORS, "Content-Type": meta.rows[0].content_type, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=86400", "Cross-Origin-Resource-Policy": "cross-origin" };
 
   let start = 0, end = total - 1, status = 200;
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ""));
@@ -80,6 +80,7 @@ async function serveStorage(req, res, url) {
       return res.end();
     }
     status = 206;
+    end = Math.min(end, start + 1536 * 1024 - 1); // browsers ask for "bytes=0-": send a piece, not the whole video
   }
   const length = end - start + 1;
   const headers = { ...base, "Content-Length": length };
@@ -151,6 +152,7 @@ const server = http.createServer(async (req, res) => {
 async function main() {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) throw new Error("Set JWT_SECRET to a long random string.");
   await initSchema();
+  await query("ALTER TABLE storage_objects ALTER COLUMN data SET STORAGE EXTERNAL").catch((e) => console.error("storage mode:", e.message)); // fast partial reads for video
   const port = Number(process.env.PORT || 3000);
   server.listen(port, "0.0.0.0", () => console.log(`CreatorHub listening on port ${port}`));
 }

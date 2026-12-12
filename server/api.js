@@ -1,7 +1,20 @@
 // CreatorHub API (Node + Postgres on Render).
 // Ported from the Supabase Edge Function: the same handler, now backed by ./compat.js.
 import { createClient } from "./compat.js";
-import { startBots, isBot, botList, viralRead, viralSync, resetBots } from "./bots.js";
+import { startBots, isBot, botList, botStats, viralRead, viralSync, resetBots } from "./bots.js";
+import { query as sql } from "./db.js";
+const VIDEO_OK = /^video\/(mp4|webm|quicktime|x-m4v|3gpp|3gpp2|ogg|x-matroska)$/, IMAGE_OK = /^image\/(jpeg|png|webp|gif|avif)$/;
+/* phones send odd or empty types: clean them up so a good video is never refused */
+function mediaType(raw, filename = "") {
+  let t = String(raw || "").split(";")[0].trim().toLowerCase();
+  if (!t || t === "application/octet-stream") {
+    const ext = String(filename).split(".").pop().toLowerCase();
+    t = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", "3gp": "video/3gpp", mkv: "video/x-matroska", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", avif: "image/avif" }[ext] || t;
+  }
+  if (t === "video/quicktime" || t === "video/x-m4v") t = "video/mp4"; // plays in more browsers
+  if (t === "image/jpg") t = "image/jpeg";
+  return t;
+}
 startBots(createClient);
 const env = (key) => process.env[key];
 
@@ -727,7 +740,17 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       return json({ room: await roomPublic(row) });
     }
     if (request.method !== "POST") return json({ ok: false, error: "POST required." }, 405);
-    if ((request.headers.get("content-type") || "").includes("multipart/form-data")) return json({ ok: false, error: "Live replay uploads are not migrated yet." }, 501);
+    if ((request.headers.get("content-type") || "").includes("multipart/form-data")) {
+      const form = await request.formData();
+      const room = String(form.get("roomId") || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40), chunk = form.get("chunk"), index = Math.max(0, Number(form.get("index")) || 0);
+      if (!room || !chunk || typeof chunk.arrayBuffer !== "function" || chunk.size > 3 * 1024 * 1024) return json({ ok: false, error: "Invalid replay chunk." }, 400);
+      const { data: own } = await admin.from("ch_live_rooms").select("host_username").eq("id", room).maybeSingle();
+      if (!own || own.host_username !== username) return json({ ok: false, error: "Only the host can save a replay." }, 403);
+      const used = Number((await sql("select coalesce(sum(size),0)::bigint as n from storage_objects where bucket = 'creatorhub-media' and starts_with(path, $1)", [`live/${room}/`])).rows[0].n);
+      if (used > 120 * 1024 * 1024) return json({ ok: true, full: true }); // replays stop growing at 120 MB
+      const { error } = await admin.storage.from("creatorhub-media").upload(`live/${room}/${String(index).padStart(8, "0")}`, await chunk.arrayBuffer(), { contentType: "video/webm", upsert: true });
+      return error ? json({ ok: false, error: "Could not save replay chunk." }, 500) : json({ ok: true, index });
+    }
     const liveAction = String(body.action || "");
     if (liveAction === "create") {
       const { data: existing } = await admin.from("ch_live_rooms").select("id,host_username,room_data,updated_at").eq("host_username", username).eq("room_data->>active", "true").limit(1).maybeSingle();
@@ -755,6 +778,22 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const { error } = await admin.from("ch_live_rooms").update({ room_data: data, updated_at: now() }).eq("id", roomId);
       return error ? json({ ok: false, error: "Could not end live." }, 500) : json({ ok: true });
     }
+    if (liveAction === "archiveFinalize") {
+      if (row.host_username !== username) return json({ ok: false, error: "Only the host can save a replay." }, 403);
+      if (data.archivedPostId) return json({ ok: true, postId: data.archivedPostId });
+      const pieces = (await sql("select path, size from storage_objects where bucket = 'creatorhub-media' and starts_with(path, $1) order by path", [`live/${roomId}/`])).rows;
+      if (!pieces.length || pieces.reduce((n, p) => n + Number(p.size), 0) < 20000) return json({ ok: false, error: "Nothing to save." }, 404);
+      const id = crypto.randomUUID(), mediaPath = `posts/${username}/${id}.webm`, stamp = new Date().toISOString();
+      try {
+        await sql("insert into storage_objects (bucket, path, content_type, size, data) select 'creatorhub-media', $1::text, 'video/webm', sum(size), string_agg(data, ''::bytea order by path) from storage_objects where bucket = 'creatorhub-media' and starts_with(path, $2::text)", [mediaPath, `live/${roomId}/`]);
+      } catch (e) { console.error("replay:", e.message); return json({ ok: false, error: "Could not save the replay." }, 500); }
+      await sql("delete from storage_objects where bucket = 'creatorhub-media' and starts_with(path, $1)", [`live/${roomId}/`]).catch(() => undefined);
+      const { error: postError } = await admin.from("ch_posts").insert({ id, author_username: username, post_data: { type: "video", caption: `🔴 Live replay · ${data.title || "live"}`.slice(0, 200), mediaPath, likes: 0, likedBy: [], comments: [], isLiveReplay: true }, created_at: stamp, updated_at: stamp });
+      if (postError) { await sql("delete from storage_objects where bucket = 'creatorhub-media' and path = $1", [mediaPath]).catch(() => undefined); return json({ ok: false, error: "Could not save the replay." }, 500); }
+      data.archivedPostId = id;
+      await admin.from("ch_live_rooms").update({ room_data: data, updated_at: now() }).eq("id", roomId);
+      return json({ ok: true, postId: id });
+    }
     if (!data.active) return json({ ok: false, error: "Live has ended." }, 410);
     if (row.host_username !== username && !present.includes(username)) return json({ ok: false, error: "Join this live first." }, 403);
     if (liveAction === "event") {
@@ -773,7 +812,6 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const { error } = await admin.from("ch_live_rooms").update({ room_data: data, updated_at: now() }).eq("id", roomId);
       return error ? json({ ok: false, error: "Could not send live signal." }, 500) : json({ ok: true });
     }
-    if (liveAction === "archiveFinalize") return json({ ok: false, error: "Live replay storage is not migrated yet." }, 501);
     return json({ ok: false, error: "This live action has not been migrated yet." }, 501);
   }
 
@@ -862,8 +900,8 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const visible = !meta.isPrivate || profile.username === viewer || followers.includes(viewer);
       const { data: rows, error } = await admin.from("ch_posts").select("id,author_username,post_data,created_at").eq("author_username", profile.username).order("created_at", { ascending: false }).limit(limit);
       if (error) return json({ ok: false, error: "Could not load profile posts." }, 500);
-      const viralFol = (await viralFor(profile.username))?.fol || 0;
-      return json({ ...meta, viralFollowers: viralFol, username: profile.username, displayName: meta.displayName || profile.username, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(profile.username.toLowerCase()), isFounder: false, posts: visible ? (await Promise.all((rows || []).map((row     ) => postPublic(row, viewer)))).map((p     ) => ({ ...p, displayBadges: Array.isArray(meta.displayBadges) ? meta.displayBadges.slice(0,2) : [], nameColor: meta.nameColor || "default" })) : [], nextCursor: "", followers: visible ? [...new Set([...followers, ...botList(viralFol)])] : [], following: visible ? following : [], followerCount: followers.length, followingCount: following.length, postCount: rows?.length || 0, isFollowing: !!viewer && followers.includes(viewer), requestPending: !!viewer && (followerRows || []).some((x     ) => x.follower_username === viewer && x.follow_data?.status === "pending"), incomingRequest: profile.username === viewer && (followerRows || []).some((x     ) => x.follow_data?.status === "pending") });
+      const stats = botStats(profile.username), viralFol = (await viralFor(profile.username))?.fol || 0;
+      return json({ ...meta, viralFollowers: viralFol + (stats ? Math.max(0, stats.followers - followers.length) : 0), viralFollowing: stats ? Math.max(0, stats.following - following.length) : 0, username: profile.username, displayName: meta.displayName || profile.username, isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(profile.username.toLowerCase()), isFounder: false, posts: visible ? (await Promise.all((rows || []).map((row     ) => postPublic(row, viewer)))).map((p     ) => ({ ...p, displayBadges: Array.isArray(meta.displayBadges) ? meta.displayBadges.slice(0,2) : [], nameColor: meta.nameColor || "default" })) : [], nextCursor: "", followers: visible ? [...new Set([...followers, ...botList(viralFol)])] : [], following: visible ? following : [], followerCount: followers.length, followingCount: following.length, postCount: rows?.length || 0, isFollowing: !!viewer && followers.includes(viewer), requestPending: !!viewer && (followerRows || []).some((x     ) => x.follower_username === viewer && x.follow_data?.status === "pending"), incomingRequest: profile.username === viewer && (followerRows || []).some((x     ) => x.follow_data?.status === "pending") });
     }
     const search = cleanUsername(url.searchParams.get("search"));
     if (search) {
@@ -900,15 +938,13 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const chunk = form.get("chunk");
       const uploadId = String(form.get("uploadId") || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
       const index = Math.max(0, Number(form.get("index")) || 0);
-      const contentType = String(form.get("contentType") || (chunk && typeof chunk === "object" ? chunk.type : ""));
+      const contentType = mediaType(form.get("contentType") || (chunk && typeof chunk === "object" ? chunk.type : ""), String(form.get("filename") || ""));
       if (!uploadId || !chunk || typeof (chunk       ).arrayBuffer !== "function") return json({ ok: false, error: "Invalid media upload chunk." }, 400);
-      if (!/^image\/(jpeg|png|webp|gif|avif)$|^video\/(mp4|webm|quicktime|x-m4v)$/.test(contentType) || (chunk       ).size > 3 * 1024 * 1024 || index > 39) return json({ ok: false, error: "Unsupported media type or chunk size." }, 413);
+      if (!(IMAGE_OK.test(contentType) || VIDEO_OK.test(contentType))) return json({ ok: false, error: "That file type isn't supported. Use a photo, or an MP4, MOV or WebM video." }, 415);
+      if ((chunk       ).size > 3 * 1024 * 1024 || index > 39) return json({ ok: false, error: "That file is too big. The limit is 100 MB." }, 413);
       const path = `uploads/${username}/${uploadId}/${String(index).padStart(8, "0")}`;
       const { error } = await mediaBucket.upload(path, await (chunk       ).arrayBuffer(), { contentType, upsert: true });
       if (error) return json({ ok: false, error: "Could not save upload chunk. Check that the creatorhub-media bucket exists." }, 500);
-      const chunkId = `chunk:${username}:${uploadId}:${index}`;
-      const { error: metaError } = await admin.from("ch_media_assets").upsert({ id: chunkId, owner_username: username, object_path: path, media_type: contentType, metadata: { uploadId, index, filename: String(form.get("filename") || "media"), kind: String(form.get("kind") || "post") } }, { onConflict: "id" });
-      if (metaError) { await mediaBucket.remove([path]).catch(() => undefined); return json({ ok: false, error: "Could not save upload metadata." }, 500); }
       return json({ ok: true, index });
     }
     if (requestedAction === "viralsync") return json(await viralSync(username, body));
@@ -918,30 +954,21 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
       const uploadId = String(body.uploadId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
       if (!uploadId) return json({ ok: false, error: "Missing upload ID." }, 400);
       const prefix = `uploads/${username}/${uploadId}`;
-      const { data: chunks, error: listError } = await mediaBucket.list(prefix, { limit: 400, sortBy: { column: "name", order: "asc" } });
-      if (listError || !chunks?.length) return json({ ok: false, error: "Upload chunks were not found. Please try uploading again." }, 404);
-      if (chunks.length > 40) return json({ ok: false, error: "Upload contains too many chunks. The current limit is 100 MB." }, 413);
-      const parts               = [];
-      let total = 0;
-      for (const part of chunks) {
-        const { data: blob, error } = await mediaBucket.download(`${prefix}/${part.name}`);
-        if (error || !blob) return json({ ok: false, error: "Could not assemble uploaded media." }, 500);
-        const bytes = new Uint8Array(await blob.arrayBuffer()); total += bytes.length;
-        if (total > 100 * 1024 * 1024) return json({ ok: false, error: "Media must be smaller than 100 MB." }, 413);
-        parts.push(bytes);
-      }
-      const merged = new Uint8Array(total); let offset = 0;
-      for (const part of parts) { merged.set(part, offset); offset += part.length; }
-      const { data: uploadMeta } = await admin.from("ch_media_assets").select("media_type").eq("owner_username", username).contains("metadata", { uploadId }).limit(1).maybeSingle();
-      const contentType = String(body.contentType || uploadMeta?.media_type || "application/octet-stream");
-      if (!/^image\/(jpeg|png|webp|gif|avif)$|^video\/(mp4|webm|quicktime|x-m4v)$/.test(contentType)) return json({ ok: false, error: "Unsupported media type." }, 400);
-      const ext = contentType.includes("webm") ? "webm" : contentType.includes("quicktime") ? "mov" : contentType.includes("mp4") ? "mp4" : contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : contentType.includes("gif") ? "gif" : "jpg";
+      const pieces = (await sql("select path, size from storage_objects where bucket = 'creatorhub-media' and starts_with(path, $1) order by path", [prefix + "/"])).rows;
+      if (!pieces.length) return json({ ok: false, error: "Upload chunks were not found. Please try uploading again." }, 404);
+      if (pieces.length > 40) return json({ ok: false, error: "That file is too big. The limit is 100 MB." }, 413);
+      if (pieces.some((p, i) => p.path !== `${prefix}/${String(i).padStart(8, "0")}`)) return json({ ok: false, error: "Some of the upload didn't arrive. Please try again." }, 409);
+      if (pieces.reduce((n, p) => n + Number(p.size), 0) > 100 * 1024 * 1024) return json({ ok: false, error: "That file is too big. The limit is 100 MB." }, 413);
+      const firstType = (await sql("select content_type from storage_objects where bucket = 'creatorhub-media' and path = $1", [pieces[0].path])).rows[0]?.content_type;
+      const contentType = mediaType(body.contentType || firstType, "");
+      if (!(IMAGE_OK.test(contentType) || VIDEO_OK.test(contentType))) return json({ ok: false, error: "That file type isn't supported. Use a photo, or an MP4, MOV or WebM video." }, 415);
+      const ext = contentType.includes("webm") ? "webm" : contentType.includes("mp4") ? "mp4" : contentType.includes("3gpp") ? "3gp" : contentType.includes("ogg") ? "ogv" : contentType.includes("matroska") ? "mkv" : contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : contentType.includes("gif") ? "gif" : contentType.includes("avif") ? "avif" : "jpg";
       const id = crypto.randomUUID(), isStory = requestedAction === "finalizestory";
       const mediaPath = `${isStory ? "stories" : "posts"}/${username}/${id}.${ext}`;
-      const { error: storeError } = await mediaBucket.upload(mediaPath, merged, { contentType, upsert: false });
-      if (storeError) return json({ ok: false, error: "Could not save final media. Check the Storage bucket settings." }, 500);
-      await mediaBucket.remove(chunks.map((c     ) => `${prefix}/${c.name}`)).catch(() => undefined);
-      await admin.from("ch_media_assets").delete().eq("owner_username", username).contains("metadata", { uploadId }).then(() => undefined).catch(() => undefined);
+      try {
+        await sql("insert into storage_objects (bucket, path, content_type, size, data) select 'creatorhub-media', $1::text, $2::text, sum(size), string_agg(data, ''::bytea order by path) from storage_objects where bucket = 'creatorhub-media' and starts_with(path, $3::text)", [mediaPath, contentType, prefix + "/"]);
+      } catch (e) { console.error("finalize:", e.message); return json({ ok: false, error: "Could not save final media. Check the Storage bucket settings." }, 500); }
+      await sql("delete from storage_objects where bucket = 'creatorhub-media' and starts_with(path, $1)", [prefix + "/"]).catch(() => undefined);
       const createdAt = new Date().toISOString();
       let thumbnailPath = "";
       if (!isStory && contentType.startsWith("video/") && typeof body.thumbnailDataUrl === "string") {
