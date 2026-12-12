@@ -3,6 +3,7 @@
 import { createClient } from "./compat.js";
 import { startBots, isBot, botList, botStats, viralRead, viralSync, resetBots } from "./bots.js";
 import { query as sql } from "./db.js";
+import { liveBots } from "./livebots.js";
 const VIDEO_OK = /^video\/(mp4|webm|quicktime|x-m4v|3gpp|3gpp2|ogg|x-matroska)$/, IMAGE_OK = /^image\/(jpeg|png|webp|gif|avif)$/;
 /* phones send odd or empty types: clean them up so a good video is never refused */
 function mediaType(raw, filename = "") {
@@ -710,11 +711,20 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
     const username = signed.profile.username;
     const now = () => new Date().toISOString();
     const roomId = String(body.roomId || url.searchParams.get("roomId") || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+    // real viewers and events, plus the fan bots while the host has "Go viral" on
+    const liveExtras = async (row     , data     , present          ) => {
+      const real = (data.events || []).slice(-100);
+      const viral = data.active ? await viralRead(row.host_username) : null;
+      if (!viral?.on) return { events: real, viewers: present, viewerCount: present.length, botViewers: [], hearts: [] };
+      const fake = liveBots(row.id, data.createdAt || row.updated_at, botList(60).filter((n        ) => n !== row.host_username && !present.includes(n)));
+      const events = [...real, ...fake.events].sort((a     , b     ) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      return { events, viewers: present, viewerCount: present.length + fake.extraViewers, botViewers: fake.viewers, hearts: fake.hearts };
+    };
     const roomPublic = async (row     , viewer = username) => {
       const data = row?.room_data || {};
       const hostProfile = await admin.from("ch_users").select("profile").eq("username", row.host_username).maybeSingle();
       const present = Array.isArray(data.present) ? data.present : [];
-      return { id: row.id, host: row.host_username, username: row.host_username, title: data.title || `${row.host_username}'s live`, active: !!data.active, createdAt: data.createdAt || row.updated_at, lastSeen: data.lastSeen || row.updated_at, events: (data.events || []).slice(-100), viewers: present.length, avatarUrl: hostProfile.data?.profile?.avatarUrl || hostProfile.data?.profile?.avatarData || "", isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(String(row.host_username).toLowerCase()), isFounder: false };
+      return { id: row.id, host: row.host_username, username: row.host_username, title: data.title || `${row.host_username}'s live`, active: !!data.active, createdAt: data.createdAt || row.updated_at, lastSeen: data.lastSeen || row.updated_at, ...(await liveExtras(row, data, present)), avatarUrl: hostProfile.data?.profile?.avatarUrl || hostProfile.data?.profile?.avatarData || "", isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(String(row.host_username).toLowerCase()), isFounder: false };
     };
     if (request.method === "GET") {
       const liveAction = String(url.searchParams.get("action") || "room");
@@ -950,6 +960,10 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
     if (requestedAction === "viralsync") return json(await viralSync(username, body));
     if (requestedAction === "viralreset") return (await resetBots(username)) ? json({ ok: true }) : json({ ok: false, error: "Staff access required." }, 403);
     const postId = String(body.postId || "").slice(0, 100);
+    if (requestedAction === "viewpost") {
+      await sql("update ch_posts set post_data = jsonb_set(post_data, '{views}', to_jsonb(coalesce((post_data->>'views')::int, 0) + 1)) where id::text = $1 and post_data->>'type' = 'video'", [postId]);
+      return json({ ok: true });
+    }
     if (requestedAction === "finalizeupload" || requestedAction === "finalizestory") {
       const uploadId = String(body.uploadId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
       if (!uploadId) return json({ ok: false, error: "Missing upload ID." }, 400);
