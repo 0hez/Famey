@@ -920,6 +920,14 @@ function vbTick(){
     for(let i=0;i<nC;i++){const pid=pick(r,posts),t=vbT0(st,pid),f=free(new Set(t.cm));if(!f.length)continue;
       const b=pick(r,f);t.cm.push(b);emit("comment",b,{postId:pid,text:r()<.16&&album[b]?album[b]:pick(r,CMT)})}
   }
+  const fol=st.fol||0,hf=id=>[...String(id)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)/4294967296;
+  for(const pid of posts){const t=vbT0(st,pid),w=.6+.4*hf(pid);
+    const wantL=Math.round(Math.min(6000,fol*.75*w));if(t.l<wantL)t.l=wantL;   /* up to about 6k likes */
+    const wantN=Math.round(Math.min(620,fol*.078*w));
+    if(t.n<wantN){const add=Math.min(wantN-t.n,25);   /* 500+ comments, a few at a time; the same fan can comment again */
+      for(let i=0;i<add;i++){const b=pick(r,st.bots),useAlbum=album[b]&&!t.cm.includes(b)&&r()<.1;if(useAlbum)t.cm.push(b);
+        t.c.push({id:"bot-"+now+"-"+Math.floor(r()*1e9),username:b,text:useAlbum?album[b]:pick(r,CMT),createdAt:new Date(now-Math.floor(r()*span)).toISOString()});t.n++}
+      t.c=t.c.sort((x,y)=>x.createdAt.localeCompare(y.createdAt)).slice(-150)}}
   vbAddTally(st,ev);st.last=now;st.ev=[...ev,...(st.ev||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,1000);vbSave(st);
   if(ev.length){VB.dirty=true;vbPaint()}
   vbCount();
@@ -934,18 +942,9 @@ function vbPaint(){VB.dirty=false;const items=vbMerge(VB.real);
 /* your follower count on your own profile = real followers + fans */
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,"")+"M":n>=1e4?(n/1e3).toFixed(n<1e5?1:0).replace(/\.0$/,"")+"K":n.toLocaleString();
 const parseN=t=>{const m=/^([\d.,]+)\s*([KkMm]?)$/.exec(String(t).trim());if(!m)return null;let v=parseFloat(m[1].replace(/,/g,""));if(/k/i.test(m[2]))v*=1e3;if(/m/i.test(m[2]))v*=1e6;return Math.round(v)};
-function vbCount(){
-  const st=vbState(),on=!!(st&&st.on);
-  if(typeof currentView==="undefined"||!/profile/i.test(String(currentView)))return;
-  const page=document.querySelector("[data-view-root='profile'],#profileView,.profileView,main")||document.body;
-  if(!/edit profile/i.test(page.textContent||""))return;   /* only your own profile */
-  [...page.querySelectorAll("*")].filter(e=>!e.children.length&&/^followers$/i.test(e.textContent.trim())).forEach(lab=>{
-    const box=lab.parentElement;const num=[...box.querySelectorAll("*")].find(e=>e!==lab&&!e.children.length&&parseN(e.textContent)!==null);if(!num)return;
-    const shown=num.textContent.trim();
-    if(num.dataset.bsShown!==shown){num.dataset.bsReal=String(parseN(shown))}   /* the app re-drew it: that's the real number */
-    const real=+num.dataset.bsReal||0,want=fmtN(real+((st&&st.fol)||0));
-    if(shown!==want){num.textContent=want}num.dataset.bsShown=want;
-  });
+function vbCount(){   /* keep the follower number on your own profile current (it is already right when drawn) */
+  const st=vbState();if(!st)return;
+  document.querySelectorAll("[data-vbreal]").forEach(b=>{const want=compact((+b.dataset.vbreal||0)+(st.fol||0));if(b.textContent!==want)b.textContent=want});
 }
 window.bsSetViral=on=>{let st=vbState()||{start:Date.now(),last:Date.now(),fol:0,ev:[],reset:"new",pool:2};
   /* turning it back on carries on from the frozen number (no burst for the time it was off) */
@@ -998,9 +997,12 @@ function vbLoadMine(st){const me=igUid();if(vbAsked===me||vbMyPosts().length)ret
   getJSON("/.netlify/functions/posts?user="+encodeURIComponent(me)).then(d=>rememberPosts(d.posts)).catch(()=>{vbAsked=""})}
 const BOTS=new Set();
 /* my posts use this device's numbers; everyone else's use what the server sent */
-const vbT=(id,post)=>{const p=post||postIndex.get(String(id));let t=null;
+const VMAP=new Map();
+const vbT=(id,post)=>{const p=post||postIndex.get(String(id));if(p&&p.viral)VMAP.set(String(id),p.viral);let t=null;
   if(!p||String(p.username||"").toLowerCase()===igUid()){const st=vbState();if(st){if(!st.tally){vbAddTally(st,[]);vbSave(st)}t=st.tally[String(id)]||null}}
-  t=t||(p&&p.viral)||null;if(t)t.c.forEach(c=>BOTS.add(c.username));return t};
+  t=t||(p&&p.viral)||VMAP.get(String(id))||null;if(t)t.c.forEach(c=>BOTS.add(c.username));return t};
+window.vbLikes=p=>{const t=vbT(p.id,p);return t?t.l:0};
+window.vbCmt=p=>{const t=vbT(p.id,p);return t?t.n:0};
 const vbBot=name=>BOTS.has(String(name||""));
 /* add the bot comments only while the app is drawing, so the real post data is never changed */
 function vbWith(id,fn){const p=postIndex.get(String(id)),t=p&&vbT(id);if(!t||!t.c.length||p.__vb)return fn();
@@ -1061,7 +1063,13 @@ setInterval(()=>{
   card.querySelector(".chStaffTop")?.insertAdjacentElement("afterend",b)||card.prepend(b);
 },700);
 const oHead=window.profileHeader;
-window.profileHeader=(u,own)=>oHead((u.viralFollowers||u.viralFollowing)&&(!own||!vbState())?{...u,followerCount:(u.followerCount??(u.followers||[]).length)+(u.viralFollowers||0),followingCount:(u.followingCount??(u.following||[]).length)+(u.viralFollowing||0)}:u,own);
+window.profileHeader=(u,own)=>{
+  const st=own?vbState():null,real=u.followerCount??(u.followers||[]).length;
+  const addF=st?(st.fol||0):(u.viralFollowers||0),addG=st?0:(u.viralFollowing||0);
+  let html=oHead(addF||addG?{...u,followerCount:real+addF,followingCount:(u.followingCount??(u.following||[]).length)+addG}:u,own);
+  if(st)html=html.replace(/<b>([^<]*)<\/b><i>followers<\/i>/,`<b data-vbreal="${real}">$1</b><i>followers</i>`);
+  return html;
+};
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
 })();
 

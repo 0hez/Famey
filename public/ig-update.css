@@ -351,3 +351,23 @@ html:has(body.liveOpen){overflow:hidden!important;overscroll-behavior:none}
 .liveModal,.liveModal *{overscroll-behavior:contain}
 .liveModal .liveBottom,.liveModal .liveComposer{z-index:20}
 .toast{z-index:70000}
+
+/* Comments, Explore and Reels: the comments panel sits above everything, and nothing else pokes through a full-screen view */
+#postDetailModal{z-index:20000!important}
+#postDetailModal.show{animation:igSheetIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes igSheetIn{from{opacity:.4;transform:translateY(14px)}to{opacity:1;transform:none}}
+body:has(.modal.show) .tabBar,
+body:has(#storyViewer.show) .tabBar,
+body:has(#exploreReelViewer.show) .tabBar,
+body:has(#savedReelViewer.show) .tabBar,
+body:has(.modal.show) .igBubble,
+body:has(#storyViewer.show) .igBubble,
+body:has(#exploreReelViewer.show) .igBubble,
+body:has(#savedReelViewer.show) .igBubble{display:none!important}
+.reelActions button,.reelInfo button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* Story header like Instagram: avatar, bold username, check, time */
+.igStoryName{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.igStoryName b{font-size:14px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+.igStoryName .vBadge{width:14px;height:14px;flex:none}
+.storyHeadRow .storyTime{font-size:13px;color:#ffffffbf}
+.storyProfileLink{gap:10px}
