@@ -343,3 +343,11 @@ body.igCamOpen{overflow:hidden}
 #editProfileModal .editBox{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #editProfileModal .editBox>*{flex-shrink:0}
 #bsViralRowEP{margin:12px 0!important;width:100%}
+
+/* Live is its own full-screen thing: above the tab bar, nothing behind it can be reached */
+.liveModal{z-index:60000!important}
+body.liveOpen .tabBar,body.liveOpen .bottomNav,body.liveOpen .igBubble,body.liveOpen .transientNotifications{display:none!important}
+html:has(body.liveOpen){overflow:hidden!important;overscroll-behavior:none}
+.liveModal,.liveModal *{overscroll-behavior:contain}
+.liveModal .liveBottom,.liveModal .liveComposer{z-index:20}
+.toast{z-index:70000}

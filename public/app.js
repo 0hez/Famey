@@ -1107,7 +1107,10 @@ async function prepareMedia(file){
 /** Posting is instant: the modal closes right away, the post appears at the top of the feed and uploads in the background. */
 let uploadsInFlight=0;
 window.addEventListener("beforeunload",e=>{if(uploadsInFlight){e.preventDefault();e.returnValue=""}});
-async function createPost(){const file=$("mediaInput").files[0],error=$("postError");error.textContent="";if(!file){error.textContent="Choose a photo or video first.";return}if(file.type&&!file.type.startsWith("image/")&&!file.type.startsWith("video/")){error.textContent="Only photos and videos are supported.";return}
+async function createPost(){let file=$("mediaInput").files[0];const error=$("postError");error.textContent="";if(!file){error.textContent="Choose a photo or video first.";return}if(file.type&&!file.type.startsWith("image/")&&!file.type.startsWith("video/")){error.textContent="Only photos and videos are supported.";return}
+  if(!file.type){const t={mp4:"video/mp4",m4v:"video/mp4",mov:"video/quicktime",webm:"video/webm","3gp":"video/3gpp",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif"}[(file.name.split(".").pop()||"").toLowerCase()];if(t)file=new File([file],file.name,{type:t})}
+  if(file.size>100*1024*1024){error.textContent="That file is over 100 MB. Trim it or pick a smaller one.";return}
+  
   const caption=$("caption").value,localId="pending-"+Date.now(),previewUrl=URL.createObjectURL(file),isVideo=(file.type||"").startsWith("video/");
   closePost();show("feed",{keepScroll:true});
   const card=document.createElement("article");card.className="post pendingPost";card.id=localId;
@@ -1116,7 +1119,7 @@ async function createPost(){const file=$("mediaInput").files[0],error=$("postErr
   const label=card.querySelector(".pendingLabel"),bar=card.querySelector(".uploadBar i");
   const dropPreview=()=>{releaseVideos(card);try{URL.revokeObjectURL(previewUrl)}catch{}};
   uploadsInFlight++;
-  try{const d=await uploadQueue.run(async()=>{label.textContent="Posting… 0%";const ready=await prepareMedia(file);const thumbnailDataUrl=isVideo?await createUploadVideoThumbnail(file):"";const uploadId=await uploadChunks(ready,"post",{onProgress:p=>{label.textContent=`Posting… ${p}%`;bar.style.width=p+"%"}});label.textContent="Finishing…";
+  try{const d=await uploadQueue.run(async()=>{label.textContent="Posting… 0%";const ready=await prepareMedia(file);const thumbJob=isVideo?createUploadVideoThumbnail(file):Promise.resolve("");const uploadId=await uploadChunks(ready,"post",{onProgress:p=>{label.textContent=`Posting… ${p}%`;bar.style.width=p+"%"}});label.textContent="Finishing…";const thumbnailDataUrl=await thumbJob;
       return withRetry(()=>postsApi({action:"finalizeUpload",uploadId,caption,contentType:ready.type||file.type||"application/octet-stream",thumbnailDataUrl}),4)},()=>{label.textContent="In queue…"});
     dropPreview();card.remove();if(d.post){feedPosts=[d.post,...feedPosts.filter(p=>p.id!==d.post.id)];rememberPosts([d.post]);if(!document.getElementById("post-"+d.post.id)){$("feedList").insertAdjacentHTML("afterbegin",postHTML(d.post));$("feedList").__h=null;observeFeedVideos($("feedList"))}}
     toast("Your post has been shared");profileData=null}
@@ -1676,10 +1679,10 @@ function burstHeart(count=3,reaction=liveReaction){
 function toggleLiveCamera(){if(!liveStream)return;const t=liveStream.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;toast(t.enabled?"Camera on":"Camera off")}
 function toggleLiveMic(){if(!liveStream)return;const t=liveStream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;toast(t.enabled?"Microphone on":"Microphone muted")}
 function startLiveRecording(){if(!liveStream||liveRole!=="host"||typeof MediaRecorder==="undefined")return;const roomId=liveRoom?.id;if(!roomId)return;const mime=["video/webm;codecs=vp8,opus","video/webm","video/webm;codecs=vp9,opus"].find(x=>MediaRecorder.isTypeSupported(x));
-  try{liveArchivePromises=[];liveUploadChain=Promise.resolve();window.liveArchiveIndex=0;liveRecorder=new MediaRecorder(liveStream,mime?{mimeType:mime,videoBitsPerSecond:1000000,audioBitsPerSecond:64000}:undefined);
+  try{liveArchivePromises=[];liveUploadChain=Promise.resolve();window.liveArchiveIndex=0;liveRecorder=new MediaRecorder(liveStream,mime?{mimeType:mime,videoBitsPerSecond:700000,audioBitsPerSecond:64000}:undefined);
     liveRecorderStopPromise=new Promise(resolve=>{liveRecorder.ondataavailable=e=>{if(!e.data?.size)return;const idx=window.liveArchiveIndex=(window.liveArchiveIndex||0)+1,blob=e.data;
       /* chained: one chunk uploads at a time, retried twice, so a slow network can't stack up dozens of in-flight requests */
-      liveUploadChain=liveUploadChain.then(()=>uploadLiveArchiveChunk(roomId,blob,idx-1)).catch(err=>console.warn(err));liveArchivePromises=[liveUploadChain]};liveRecorder.onstop=async()=>{try{await Promise.all(liveArchivePromises);await liveApi("POST",{action:"archiveFinalize",roomId});toast("Your live replay was saved to your profile")}catch(e){console.error(e);toast("Live ended, but the replay could not be saved.")}finally{resolve()}}});
+      liveUploadChain=liveUploadChain.then(()=>uploadLiveArchiveChunk(roomId,blob,idx-1)).catch(err=>console.warn(err));liveArchivePromises=[liveUploadChain]};liveRecorder.onstop=async()=>{try{await Promise.all(liveArchivePromises);await liveApi("POST",{action:"archiveFinalize",roomId});profileData=null;toast("Your live replay was saved to your profile")}catch(e){console.error(e);toast("Live ended, but the replay could not be saved.")}finally{resolve()}}});
     liveRecorder.start(4000)}catch(e){liveRecorder=null;liveRecorderStopPromise=null;console.warn("Live recording unavailable",e)}}
 let liveUploadChain=Promise.resolve();
 async function uploadLiveArchiveChunk(roomId,blob,index){for(let attempt=0;attempt<3;attempt++){try{const fd=new FormData();fd.append("chunk",blob,"live.webm");fd.append("roomId",roomId);fd.append("index",String(index));const r=await fetch("/.netlify/functions/live",{method:"POST",body:fd});if(r.ok)return;if(r.status>=400&&r.status<500)break}catch(e){}await new Promise(r=>setTimeout(r,800*(attempt+1)))}throw new Error("Replay upload failed")}

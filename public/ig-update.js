@@ -873,7 +873,7 @@ const FIRST=["jay","mia","kai","zoe","leo","ava","nico","luna","eli","nova","max
 const LAST=["rivera","kim","brooks","silva","nguyen","carter","patel","diaz","moore","lopez","reyes","khan","bennett","price","ortiz","hayes","cole","ward","flores","james","ali","grant","perez","lane","stone"];
 const WORDS=["vibes","daily","official","world","szn","fits","clips","x","hq","era","mode","wave","nation","club","tv","jpg"];
 const EMO=["🌴","🎧","🏀","🌙","🔥","🌸","⚡","🎮","🍓","🌊","🦋","💎","🎨","📸","🛹","🌵","🪐","🍒","🧃","🎸"];
-const CMT=["🔥🔥","🔥🔥🔥","🔥","🔥🔥🔥🔥","that’s hard 🔥","too hard 🔥🔥","goes crazy 🔥","W 🔥","sheesh 🥶","cold 🥶","fye 🔥","you ate 👏","W post 🏆","😍😍","🙌🙌","💯💯","goat 🐐","clean ✨","crazy 🤯","🔥👑","yooo 👀🔥","unreal 😭🔥"];
+const CMT=["😍❤️‍🔥","🔥🔥","🔥🔥tuff","🔥🔥🔥","🔥🥇","💫 🔥🔥"];
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 const vbName=r=>pick(r,(vbState()||{}).bots||[]);   /* only real bot accounts */
@@ -888,23 +888,45 @@ const vbOn=()=>{const st=vbState();return !!(st&&st.on)};
 const vbFollowers=min=>Math.floor(42*Math.pow(Math.max(0,min),.86));
 function vbMyPosts(){try{if(typeof postIndex==="undefined")return[];const me=igUid();
   return [...postIndex.values()].filter(p=>{const a=p&&(p.username||p.author||p.user||p.owner||p.userId||(p.authorUser&&p.authorUser.username));return a&&String(typeof a==="object"?(a.username||a.id):a).toLowerCase()===me}).map(p=>String(p.id||p._id||p.postId)).filter(Boolean)}catch(_){return[]}}
+function vbT0(st,pid){st.tally=st.tally||{};const t=st.tally[pid]||(st.tally[pid]={l:0,n:0,c:[]});t.lk=t.lk||[];t.cm=t.cm||[];return t}
+/* older saves may hold repeats: keep one of each, once */
+function vbDedupe(st){
+  if(st.dedup===2)return;
+  const seen=new Set();st.foll=[];
+  st.ev=(st.ev||[]).filter(e=>{const k=e.type+"|"+e.from+"|"+(e.postId||"");if(seen.has(k))return false;seen.add(k);if(e.type==="follow")st.foll.push(e.from);return true});
+  Object.values(st.tally||{}).forEach(t=>{t.lk=[];t.cm=[];const u=new Set();t.c=t.c.filter(c=>{if(u.has(c.username))return false;u.add(c.username);return true})});
+  st.ev.forEach(e=>{if(!e.postId)return;const t=vbT0(st,e.postId);if(e.type==="like"&&!t.lk.includes(e.from))t.lk.push(e.from);if(e.type==="comment"&&!t.cm.includes(e.from))t.cm.push(e.from)});
+  Object.values(st.tally||{}).forEach(t=>{t.l=Math.max(t.lk.length,Math.min(t.l,t.lk.length));t.n=t.c.length});
+  st.dedup=2;
+}
 function vbTick(){
   const st=vbState();if(!st||!st.on||!igUid()||!(st.bots||[]).length)return;
-  vbLoadMine(st);
+  vbLoadMine(st);vbDedupe(st);
   const now=Date.now(),r=rng(now&0x7fffffff),mins=(now-st.start)/60000,lastMins=(st.last-st.start)/60000;
   const newF=Math.max(0,vbFollowers(mins)-vbFollowers(lastMins));st.fol=vbFollowers(mins);
-  const posts=st.posts=[...new Set([...(st.posts||[]),...vbMyPosts()])].filter(id=>!DEL.has(id)),ev=[];
-  const emit=(type,at,extra)=>ev.push({id:"bot-"+at+"-"+Math.floor(r()*1e9),bot:true,type,from:vbName(r),createdAt:new Date(at).toISOString(),read:false,...extra});
+  const posts=st.posts=[...new Set([...(st.posts||[]),...vbMyPosts()])].filter(id=>!DEL.has(id)),ev=[],album=st.album||{};
   const span=Math.max(1,now-st.last),gap=span>120000;   /* coming back after a while: spread a burst over the time you were away */
-  const nF=Math.min(newF,gap?14:3);for(let i=0;i<nF;i++)emit("follow",now-Math.floor(r()*span));
-  if(posts.length){const nL=Math.min(gap?18:3,Math.round(newF*1.6*r()));for(let i=0;i<nL;i++)emit("like",now-Math.floor(r()*span),{postId:pick(r,posts)});
-    const nC=Math.min(gap?6:1,r()<.35||gap?Math.ceil(nL/5):0);for(let i=0;i<nC;i++)emit("comment",now-Math.floor(r()*span),{postId:pick(r,posts),text:pick(r,CMT)})}
+  const free=used=>st.bots.filter(b=>!used.has(b));
+  const emit=(type,from,extra)=>ev.push({id:"bot-"+now+"-"+Math.floor(r()*1e9),bot:true,type,from,createdAt:new Date(now-Math.floor(r()*span)).toISOString(),read:false,...extra});
+  const fset=new Set(st.foll=st.foll||[]);
+  const nF=Math.min(newF,gap?14:3);
+  for(let i=0;i<nF;i++){const f=free(fset);if(!f.length)break;const b=pick(r,f);fset.add(b);st.foll.push(b);emit("follow",b)}   /* each fan follows once; the number keeps growing after that */
+  if(posts.length){
+    const nL=Math.min(gap?18:3,Math.round(newF*1.6*r()));
+    for(let i=0;i<nL;i++){const pid=pick(r,posts),t=vbT0(st,pid),f=free(new Set(t.lk));
+      if(!f.length){if(r()<.5)t.l++;continue}   /* everyone already liked it: the count climbs quietly, no repeat names */
+      const b=pick(r,f);t.lk.push(b);emit("like",b,{postId:pid})}
+    const nC=Math.min(gap?6:1,r()<.35||gap?Math.ceil(nL/5):0);
+    for(let i=0;i<nC;i++){const pid=pick(r,posts),t=vbT0(st,pid),f=free(new Set(t.cm));if(!f.length)continue;
+      const b=pick(r,f);t.cm.push(b);emit("comment",b,{postId:pid,text:r()<.16&&album[b]?album[b]:pick(r,CMT)})}
+  }
   vbAddTally(st,ev);st.last=now;st.ev=[...ev,...(st.ev||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,1000);vbSave(st);
   if(ev.length){VB.dirty=true;vbPaint()}
   vbCount();
 }
 function vbMerge(real){const st=vbState();if(!st||!(st.ev||[]).length)return real;
-  return [...real,...(st.ev||[]).filter(igAlive)].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))}
+  const seen=new Set();
+  return [...real,...(st.ev||[]).filter(igAlive).filter(e=>{const k=e.type+"|"+e.from+"|"+(e.postId||"");if(seen.has(k))return false;seen.add(k);return true})].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))}
 function vbPaint(){VB.dirty=false;const items=vbMerge(VB.real);
   const list=document.getElementById("notificationList");
   if(list&&typeof currentView!=="undefined"&&currentView==="notifications"){acPaint(list,igRender(items));list.dataset.renderKey=""}
@@ -967,9 +989,9 @@ let vsT=0;new MutationObserver(()=>{clearTimeout(vsT);vsT=setTimeout(vbInjectSet
 /* ---------- show the bot likes + comments on the posts themselves ---------- */
 function vbAddTally(st,ev){
   if(!st.tally){st.tally={};ev=[...ev,...(st.ev||[])]}
-  for(const e of ev){if(!e.postId)continue;const t=st.tally[e.postId]||(st.tally[e.postId]={l:0,n:0,c:[]});
-    if(e.type==="like")t.l++;
-    if(e.type==="comment"){t.n++;t.c=[...t.c,{id:e.id,username:e.from,text:e.text,createdAt:e.createdAt}].sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).slice(-150)}}
+  for(const e of ev){if(!e.postId)continue;const t=vbT0(st,e.postId);
+    if(e.type==="like"){t.l++;if(!t.lk.includes(e.from))t.lk.push(e.from)}
+    if(e.type==="comment"){if(!t.cm.includes(e.from))t.cm.push(e.from);t.n++;t.c=[...t.c,{id:e.id,username:e.from,text:e.text,createdAt:e.createdAt}].sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).slice(-150)}}
 }
 let vbAsked="";
 function vbLoadMine(st){const me=igUid();if(vbAsked===me||vbMyPosts().length)return;vbAsked=me;
@@ -1007,14 +1029,18 @@ function vbPosts(){
 setInterval(vbPosts,1000);
 /* send my numbers to the server so everyone can see them; it answers with the bot accounts and any staff reset */
 function vbPush(){const st=vbState();if(!st||!igUid())return;
-  const tally=Object.fromEntries(Object.entries(st.tally||{}).slice(-60).map(([k,t])=>[k,{...t,c:t.c.slice(-20)}]));
-  postsApi({action:"viralSync",on:!!st.on,fol:st.fol||0,tally,reset:st.reset||0}).then(d=>{
+  const tally=Object.fromEntries(Object.entries(st.tally||{}).slice(-60).map(([k,t])=>[k,{l:t.l,n:t.n,c:t.c.slice(-20)}]));
+  postsApi({action:"viralSync",on:!!st.on,fol:st.fol||0,tally,reset:st.reset||0,ids:(st.posts||[]).slice(-200)}).then(d=>{
     const now=vbState();if(!now)return;
     if(now.reset!=="new"&&(now.reset||0)!==d.resetAt){vbWipe();return}
-    now.reset=d.resetAt;now.bots=d.bots;(d.bots||[]).forEach(n=>BOTS.add(n));
+    now.reset=d.resetAt;now.bots=d.bots;now.album=d.album||{};(d.bots||[]).forEach(n=>BOTS.add(n));
+    const alive=new Set(d.alive||[]),dead=(now.posts||[]).filter(id=>!alive.has(String(id)));
+    if(dead.length){   /* deleted posts get nothing more */
+      dead.forEach(id=>{DEL.add(String(id));delete (now.tally||{})[id]});delSave();
+      now.posts=(now.posts||[]).filter(id=>alive.has(String(id)));now.ev=(now.ev||[]).filter(e=>!e.postId||alive.has(String(e.postId)));VB.dirty=true}
     if(now.pool!==2&&d.bots.length){   /* older made-up names become real accounts */
       const to=n=>d.bots[[...String(n)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)%d.bots.length];
-      (now.ev||[]).forEach(e=>e.from=to(e.from));Object.values(now.tally||{}).forEach(t=>t.c.forEach(c=>c.username=to(c.username)));now.pool=2}
+      (now.ev||[]).forEach(e=>e.from=to(e.from));Object.values(now.tally||{}).forEach(t=>t.c.forEach(c=>c.username=to(c.username)));now.pool=2;now.dedup=0}
     vbSave(now);
   }).catch(()=>{})}
 function vbWipe(){try{localStorage.removeItem(vbKey())}catch(_){}location.reload()}
@@ -1035,7 +1061,7 @@ setInterval(()=>{
   card.querySelector(".chStaffTop")?.insertAdjacentElement("afterend",b)||card.prepend(b);
 },700);
 const oHead=window.profileHeader;
-window.profileHeader=(u,own)=>oHead(u.viralFollowers&&(!own||!vbState())?{...u,followerCount:(u.followerCount??(u.followers||[]).length)+u.viralFollowers}:u,own);
+window.profileHeader=(u,own)=>oHead((u.viralFollowers||u.viralFollowing)&&(!own||!vbState())?{...u,followerCount:(u.followerCount??(u.followers||[]).length)+(u.viralFollowers||0),followingCount:(u.followingCount??(u.following||[]).length)+(u.viralFollowing||0)}:u,own);
 window.__igUpdate={igGroup,igWho,bubType,SEAL};
 })();
 
