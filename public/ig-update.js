@@ -845,28 +845,6 @@ window.loadNotifications=async function(poll=false){
     acPaint(list,igRender(items));
   }catch(e){notificationFails=Math.min(notificationFails+1,3)}
 };
-/* tap your own profile picture -> opens your story (uses the same ring as the story row on the feed) */
-(function(){
-  let busy=false;
-  function ownRing(){
-    const own=[...document.querySelectorAll(".storyCircle")].find(c=>c.querySelector(".storyAdd"));if(!own)return null;
-    const ring=own.querySelector(".storyRing");
-    if(!ring||ring.classList.contains("none")||ring.classList.contains("liveRingBtn"))return null;
-    return ring;
-  }
-  document.addEventListener("click",e=>{
-    if(busy)return;const t=e.target;
-    if(!t||!t.closest||t.closest(".storyCircle,.storyStrip,.stories,#storyViewer,#igRev,#igCam"))return;
-    if(typeof currentView==="undefined"||!/profile/i.test(String(currentView)))return;
-    const av=t.closest('[class*="avatar" i],[class*="pfp" i],[id*="vatar" i]');if(!av)return;
-    const holder=av.closest('[class*="profile" i],[id*="rofile" i]');if(!holder)return;
-    const txt=(holder.textContent||"").toLowerCase(),me=igUid();
-    if(!(/edit profile/.test(txt)||(me&&txt.includes(me))))return;
-    const ring=ownRing();if(!ring)return;
-    e.preventDefault();e.stopPropagation();busy=true;try{ring.click()}finally{busy=false}
-  },true);
-})();
-
 /* ---------- Go viral: bot fans that like, comment and follow like you're famous (switch in Settings) ---------- */
 const VB={real:[],dirty:false,t:0};
 const FIRST=["jay","mia","kai","zoe","leo","ava","nico","luna","eli","nova","max","ivy","theo","aria","milo","jade","ezra","skye","rio","nina","omar","lila","finn","maya","dante","cleo","axel","rosa","jace","noor","kian","elle","remy","tia","zane","ines","beau","sana","cruz","yara","drew","amara","sol","kira","otis","lexi","reid","dina","marco","isla"];
@@ -1080,12 +1058,9 @@ window.__igUpdate={igGroup,igWho,bubType,SEAL};
    Video stories: follows the video itself (stays at 0 while it loads, stops when it buffers, ends when the video ends).
    Photo stories: copies the app's timer. ---------- */
 const SB={raf:0,key:"",idx:0,el:null,endT:0,tracks:null};
-function sbTracks(root){
-  const rr=root.getBoundingClientRect(),lim=rr.top+Math.min(140,rr.height*.2),groups=new Map();
-  root.querySelectorAll("*").forEach(e=>{if(e.closest("#bsBar"))return;const r=e.getBoundingClientRect();
-    if(r.height>0&&r.height<=6&&r.width>10&&r.top<lim){const p=e.parentElement;(groups.get(p)||groups.set(p,[]).get(p)).push(e)}});
-  let best=null,bw=0;groups.forEach(v=>{const w=v.reduce((t,e)=>t+e.getBoundingClientRect().width,0);if(v.length>(best?best.length:0)||(best&&v.length===best.length&&w>bw)){best=v;bw=w}});
-  return best&&best.length?best.sort((x,y)=>x.getBoundingClientRect().left-y.getBoundingClientRect().left):null;
+function sbTracks(root){   /* only the real progress segments: guessing by size hid the name, check mark and close button */
+  const bar=root.querySelector(".storyScreen:not(.leaving) .storyProgress");
+  return bar&&bar.children.length?[...bar.children]:null;
 }
 function sbRatio(t){
   const tw=t.getBoundingClientRect().width||1;let w=0;

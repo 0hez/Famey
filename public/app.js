@@ -470,6 +470,16 @@ function skeletonPosts(){return Array.from({length:2},()=>`<article class="post 
 const postIndex=new Map();
 function rememberPosts(posts){for(const p of posts||[])if(p&&p.id!=null)postIndex.set(String(p.id),p)}
 function likedLine(p){const n=p.likes||0;if(!n)return `<span class="likeLine muted">Be the first to like this</span>`;const who=(p.likedPreview||[])[0];if(who&&n>1)return `<span class="likeLine">Liked by <button class="inlineUser" onclick="viewUser('${esc(who)}')">${userTag(who)}</button> and <b>${compact(n-1)} other${n-1===1?"":"s"}</b></span>`;return `<span class="likeLine"><b>${compact(n)} like${n===1?"":"s"}</b></span>`}
+/* ---- video views ---- */
+const viewHash=s=>[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0);
+function viewCount(p){if(!p)return 0;const likes=window.vbLikes?window.vbLikes(p):0;return (Number(p.views)||0)+(likes?Math.round(likes*(3+(viewHash(p.id)%40)/10)):0)}
+function viewText(p){const n=viewCount(p);return `${compact(n)} view${n===1?"":"s"}`}
+const viewedPosts=new Set();
+document.addEventListener("playing",e=>{const v=e.target;if(!v||v.tagName!=="VIDEO"||v.classList.contains("explorePreview"))return;
+  const id=v.closest("[data-id]")?.dataset.id;if(!id||!currentUser||viewedPosts.has(id))return;
+  setTimeout(()=>{if(v.paused||!v.isConnected||viewedPosts.has(id))return;viewedPosts.add(id);const p=postIndex.get(id);
+    postsApi({action:"viewPost",postId:id}).then(()=>{if(p)p.views=(Number(p.views)||0)+1}).catch(()=>viewedPosts.delete(id))},1500)},true);
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll("[data-views]").forEach(el=>{const p=postIndex.get(el.dataset.views);if(!p)return;const t=el.dataset.short?compact(viewCount(p)):viewText(p);if(el.textContent!==t)el.textContent=t})},1000);
 function postHTML(p){
   const media=p.type==="video"?`<video class="postMedia video" data-src="${esc(window.creatorHubApiUrl(p.mediaUrl))}#t=0.001" playsinline preload="none" loop onclick="toggleFeedVideo(this)"></video><button class="muteBtn" onclick="toggleMute()" aria-label="Sound">${soundIcon()}</button>`:`<img class="postMedia" src="${esc(window.creatorHubApiUrl(p.mediaUrl))}" alt="Post by ${esc(p.username)}" loading="lazy" decoding="async">`;
   const comments=p.comments||[],cc=p.commentCount||comments.length;
@@ -479,6 +489,7 @@ function postHTML(p){
   <div class="postBody">
    <div class="actions"><button class="iconBtn likeBtn ${p.liked?"liked":""}" aria-label="Like" onclick="likePost('${esc(p.id)}',this)">${p.liked?iconFill("heart"):icon("heart")}</button><button class="iconBtn" aria-label="Comment" onclick="openPostDetail('${esc(p.id)}')">${icon("comment")}</button><button class="iconBtn" aria-label="Share" onclick="sharePost('${esc(p.id)}')">${icon("send")}</button><span class="spacer"></span><button class="iconBtn" aria-label="Save to device" title="Save to device" onclick="downloadMedia('${esc(window.creatorHubApiUrl(p.mediaUrl))}','creatorhub-${esc(p.id)}')">${icon("download")}</button><button class="iconBtn saveBtn ${p.isSaved?"isSaved":""}" aria-label="Save" onclick="saveItem('${esc(p.id)}','post',this)">${p.isSaved?iconFill("bookmark"):icon("bookmark")}</button></div>
    <div class="likeRow">${likedLine(p)}</div>
+   ${p.type==="video"?`<div class="viewLine" data-views="${esc(p.id)}">${viewText(p)}</div>`:""}
    ${p.caption?`<p class="caption"><button class="inlineUser" onclick="viewUser('${esc(p.username)}')">${userTag(p)}</button> ${richText(p.caption)}</p>`:""}
    <button class="viewComments ${cc>2?"":"hidden"}" onclick="openPostDetail('${esc(p.id)}')">View all ${compact(cc)} comments</button>
    <div class="commentsPreview">${comments.slice(-2).map(c=>`<div><button class="inlineUser" onclick="viewUser('${esc(c.username)}')">${userTag(c.username)}</button> ${richText(c.text)}</div>`).join("")}</div>
@@ -497,7 +508,7 @@ let lazyVideoObserver=null,feedVideoObserver=null;
    going past them (after a few videos / lots of re-watching) is what froze or crashed the page. */
 const MAX_LOADED_VIDEOS=5;
 function setVideoSrc(v){if(v.dataset.src&&!v.getAttribute("src")){
-  if(!v.__ar&&v.classList.contains("postMedia")){v.__ar=1;v.addEventListener("loadedmetadata",()=>{if(v.videoWidth&&v.videoHeight)v.style.aspectRatio=v.videoWidth+"/"+v.videoHeight})} // remembered, so unloading a video never makes the page jump
+  if(!v.__ar&&v.classList.contains("postMedia")){v.__ar=1;v.addEventListener("loadedmetadata",()=>{if(v.videoWidth&&v.videoHeight)v.style.aspectRatio=String(Math.max(.8,v.videoWidth/v.videoHeight))})} // remembered, so unloading a video never makes the page jump
   try{v.crossOrigin="anonymous"}catch(_){}v.setAttribute("src",v.dataset.src);v.preload="metadata";enforceVideoCap(v)}}
 function dropVideoSrc(v){if(v.classList.contains("explorePreview")){if(v.readyState>=2&&!v.poster){try{const c=document.createElement("canvas");c.width=v.videoWidth||320;c.height=v.videoHeight||180;c.getContext("2d").drawImage(v,0,0,c.width,c.height);v.poster=c.toDataURL("image/jpeg",.72)}catch{}}}if(v.dataset.src&&v.getAttribute("src")){try{v.pause()}catch{}v.removeAttribute("src");try{v.load()}catch{}forcedMuted.delete(v)}}
 /* Frees the decoder + connection of every video inside a container that is about to be thrown away (innerHTML swap, removed card, closed modal). */
@@ -700,7 +711,7 @@ function openPostDetail(id,opts={}){
       <div class="cvHead"><b id="cvTitle">Comments</b><button class="iconBtn cvHeadClose" onclick="closePostDetail()" aria-label="Close">${icon("close")}</button></div>
       <div id="detailComments" class="detailComments"></div>
       <div class="cvTools"><div class="actions"><button id="detail-like" class="iconBtn likeBtn ${p.liked?"liked":""}" onclick="likePost('${pid}',this)" aria-label="Like">${p.liked?iconFill("heart"):icon("heart")}</button><button class="iconBtn" onclick="$('detailInput').focus()" aria-label="Comment">${icon("comment")}</button><button class="iconBtn" onclick="sharePost('${pid}')" aria-label="Share">${icon("send")}</button><span class="spacer"></span><button class="iconBtn saveBtn ${p.isSaved?"isSaved":""}" onclick="saveItem('${pid}','post',this)" aria-label="Save">${p.isSaved?iconFill("bookmark"):icon("bookmark")}</button></div>
-        <div class="likeRow">${likedLine(p)}</div><small class="detailTime">${timeAgo(p.createdAt)} ago</small></div>
+        <div class="likeRow">${likedLine(p)}</div><small class="detailTime">${isVideo?`<span data-views="${pid}">${viewText(p)}</span> · `:""}${timeAgo(p.createdAt)} ago</small></div>
       <div class="cvEmoji">${CV_EMOJI.map(e=>`<button type="button" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="addEmoji('${e}')" aria-label="Emoji">${e}</button>`).join("")}</div>
       <div id="cvReplyBar" class="cvReplyBar hidden"><span id="cvReplyText"></span><button type="button" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="cancelCommentReply()" aria-label="Cancel reply">${icon("close")}</button></div>
       <div class="commentComposer cvComposer">${avatarHTML(currentUser||"?","commentAvatar composeAvatar")}<input id="detailInput" placeholder="${currentUser?`Add a comment as ${esc(currentUser.username)}…`:"Add a comment…"}" maxlength="500" enterkeyhint="send" autocomplete="off" oninput="updatePostBtn()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitComment('${pid}')}"><button id="detailPost" disabled onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="submitComment('${pid}')">Post</button></div>
@@ -744,7 +755,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closePostDetail()});
 /* ---- Grids (profile, explore) ---- */
 function tileHTML(p,big=false){
  const media=window.creatorHubApiUrl(p.mediaUrl||p.media_url||p.videoUrl||p.video_url||p.url||""), rawPoster=p.thumbnailUrl||p.thumbnail_url||p.thumbnail||p.previewUrl||p.preview_url||p.posterUrl||p.poster_url||p.coverUrl||p.cover_url||p.previewImage||p.preview_image||"", poster=rawPoster?window.creatorHubApiUrl(rawPoster):"";
- if(p.type==="video") return `<button class="tile ${big?"big":""} videoTile" data-id="${esc(p.id)}" onclick="openExploreVideo('${esc(p.id)}',this)"><span class="videoTileFallback" aria-hidden="true">${icon("reels")}<small>VIDEO</small></span><img class="videoTilePoster ${poster?"hasPoster":""}" ${poster?`src="${esc(poster)}"`:""} data-poster="${esc(poster)}" alt="Video preview" loading="lazy" decoding="async" onerror="this.classList.remove('hasPoster');this.removeAttribute('src')"><video class="explorePreview" data-src="${esc(media)}" muted playsinline preload="none" poster="${esc(poster)}" aria-hidden="true"></video><span class="tileType">${icon("reels")}</span><span class="tileHover"><b>${iconFill("heart")} ${compact(p.likes||0)}</b><b>${iconFill("comment")} ${compact(p.commentCount||0)}</b></span></button>`;
+ if(p.type==="video") return `<button class="tile ${big?"big":""} videoTile" data-id="${esc(p.id)}" onclick="openExploreVideo('${esc(p.id)}',this)"><span class="videoTileFallback" aria-hidden="true">${icon("reels")}<small>VIDEO</small></span><img class="videoTilePoster ${poster?"hasPoster":""}" ${poster?`src="${esc(poster)}"`:""} data-poster="${esc(poster)}" alt="Video preview" loading="lazy" decoding="async" onerror="this.classList.remove('hasPoster');this.removeAttribute('src')"><video class="explorePreview" data-src="${esc(media)}" muted playsinline preload="none" poster="${esc(poster)}" aria-hidden="true"></video><span class="tileType">${icon("reels")}</span><span class="tileViews">▶ <span data-views="${esc(p.id)}" data-short="1">${compact(viewCount(p))}</span></span><span class="tileHover"><b>${iconFill("heart")} ${compact(p.likes||0)}</b><b>${iconFill("comment")} ${compact(p.commentCount||0)}</b></span></button>`;
  return `<button class="tile ${big?"big":""}" data-id="${esc(p.id)}" onclick="openPostDetail('${esc(p.id)}')"><img src="${esc(media)}" loading="lazy" decoding="async" alt="" onerror="this.style.opacity='.0'"><span class="tileHover"><b>${iconFill("heart")} ${compact(p.likes||0)}</b><b>${iconFill("comment")} ${compact(p.commentCount||0)}</b></span></button>`
 }
 
@@ -788,7 +799,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeExploreVideo()}
 
 /* ---- Reels ---- */
 let reelsObserver=null,reelsCursor="",reelsMoreLoading=false;
-const reelHTML=p=>`<section class="reel" data-id="${esc(p.id)}" data-creator="${esc(p.username)}"><video data-src="${esc(window.creatorHubApiUrl(p.mediaUrl))}" loop playsinline preload="none" onclick="toggleFeedVideo(this)"></video><div class="reelShade"></div><div class="reelInfo"><button class="userLink" onclick="viewUser('${esc(p.username)}')">${avatarHTML({username:p.username,avatarUrl:p.avatarUrl},"miniAvatar")}${userTag(p)}</button><button class="reelFollow ${p.isFollowing||currentUser?.following?.includes(p.username)?"isFollowing":""}" onclick="toggleReelFollow('${esc(p.username)}',this)" ${!currentUser||p.username===currentUser.username?"hidden":""}>${p.isFollowing||currentUser?.following?.includes(p.username)?"Following":"Follow"}</button>${p.caption?`<p>${richText(p.caption)}</p>`:""}</div><div class="reelActions"><button class="likeBtn ${p.liked?"liked":""}" onclick="likePost('${esc(p.id)}',this)">${p.liked?iconFill("heart"):icon("heart")}</button><span class="reelCount likeRowMini">${compact((p.likes||0)+(window.vbLikes?window.vbLikes(p):0))}</span><button onclick="openPostDetail('${esc(p.id)}')" aria-label="Comments">${icon("comment")}</button><span class="reelCount" data-cc>${compact((p.commentCount||0)+(window.vbCmt?window.vbCmt(p):0))}</span><button onclick="sharePost('${esc(p.id)}')">${icon("send")}</button><button class="saveBtn ${p.isSaved?"isSaved":""}" onclick="saveItem('${esc(p.id)}','post',this)">${p.isSaved?iconFill("bookmark"):icon("bookmark")}</button><button class="reelMute" aria-label="Sound">${soundIcon()}</button></div></section>`;
+const reelHTML=p=>`<section class="reel" data-id="${esc(p.id)}" data-creator="${esc(p.username)}"><video data-src="${esc(window.creatorHubApiUrl(p.mediaUrl))}" loop playsinline preload="none" onclick="toggleFeedVideo(this)"></video><div class="reelShade"></div><div class="reelInfo"><button class="userLink" onclick="viewUser('${esc(p.username)}')">${avatarHTML({username:p.username,avatarUrl:p.avatarUrl},"miniAvatar")}${userTag(p)}</button><button class="reelFollow ${p.isFollowing||currentUser?.following?.includes(p.username)?"isFollowing":""}" onclick="toggleReelFollow('${esc(p.username)}',this)" ${!currentUser||p.username===currentUser.username?"hidden":""}>${p.isFollowing||currentUser?.following?.includes(p.username)?"Following":"Follow"}</button>${p.caption?`<p>${richText(p.caption)}</p>`:""}<div class="reelViews">▶ <span data-views="${esc(p.id)}">${viewText(p)}</span></div></div><div class="reelActions"><button class="likeBtn ${p.liked?"liked":""}" onclick="likePost('${esc(p.id)}',this)">${p.liked?iconFill("heart"):icon("heart")}</button><span class="reelCount likeRowMini">${compact((p.likes||0)+(window.vbLikes?window.vbLikes(p):0))}</span><button onclick="openPostDetail('${esc(p.id)}')" aria-label="Comments">${icon("comment")}</button><span class="reelCount" data-cc>${compact((p.commentCount||0)+(window.vbCmt?window.vbCmt(p):0))}</span><button onclick="sharePost('${esc(p.id)}')">${icon("send")}</button><button class="saveBtn ${p.isSaved?"isSaved":""}" onclick="saveItem('${esc(p.id)}','post',this)">${p.isSaved?iconFill("bookmark"):icon("bookmark")}</button><button class="reelMute" aria-label="Sound">${soundIcon()}</button></div></section>`;
 
 async function toggleReelFollow(username,button){if(!currentUser){openAuth("login");return}if(!button||button.disabled)return;const was=button.classList.contains("isFollowing");if(was&&!confirm(`Unfollow ${username}?`))return;button.disabled=true;try{const d=await api("follow",{username});const following=!!d.following,pending=!!d.pending;button.textContent=pending?"Requested":following?"Following":"Follow";button.classList.toggle("isFollowing",following||pending);if(Array.isArray(currentUser.following)){currentUser.following=currentUser.following.filter(x=>x!==username);if(following)currentUser.following.push(username);rememberUser(currentUser)}document.querySelectorAll(`.reelFollow`).forEach(b=>{if(b!==button&&b.closest(".reel")?.dataset.creator===username){b.textContent=pending?"Requested":following?"Following":"Follow";b.classList.toggle("isFollowing",following||pending)}})}catch(e){toast(e.message||"Couldn't update follow")}finally{button.disabled=false}}
 /** Reels are fetched a few at a time (scan up to 4 feed pages for videos) and more load as you swipe down. */
@@ -1241,7 +1252,7 @@ function limitBadgeChoices(el){
     });
   },180);
 }
-function openEditProfile(){if(!currentUser)return;$("editUsername").value=currentUser.username;$("editBio").value=currentUser.bio||"";$("newPassword").value="";$("currentPassword").value="";$("editError").textContent="";$("editAvatarPreview").innerHTML=avatarHTML(currentUser,"editAvatar");$("privateAccount").checked=!!currentUser.isPrivate;const color=$("nameColor");if(color){let nc=currentUser.nameColor||(founder(currentUser.username)?"rainbow":"default");if(/^anim-/.test(nc)&&!NAME_ANIMS[nc])nc="default";color.value=nc}renderNameColorPicker();initBioControls();renderBadgeInventory();$("editProfileModal").classList.add("show")}
+function openEditProfile(){if(!currentUser)return;$("editUsername").value=currentUser.username;$("editBio").value=currentUser.bio||"";$("newPassword").value="";$("currentPassword").value="";$("editError").textContent="";$("editAvatarPreview").innerHTML=avatarHTML(currentUser,"editAvatar");$("privateAccount").checked=!!currentUser.isPrivate;const color=$("nameColor");if(color){let nc=currentUser.nameColor||(founder(currentUser.username)?"rainbow":"default");if(/^anim-/.test(nc)&&!NAME_ANIMS[nc])nc="default";color.value=nc}renderNameColorPicker();initBioControls();renderBadgeInventory();$("editAvatarPreview").onclick=()=>document.querySelector("#editProfileModal .avatarChoose input").click();$("editProfileModal").classList.add("show")}
 function closeEditProfile(){$("editProfileModal").classList.remove("show")}
 async function openStaffTools(){
   if(!currentUser||!isStaffUser(currentUser))return toast("Staff access required");
@@ -1586,7 +1597,8 @@ async function handleLiveSignal(signal){
     else if(signal.signalType==="ice"&&signal.data){if(livePeer.remoteDescription)await livePeer.addIceCandidate(signal.data).catch(()=>{});else{const key=`host|${sid}`,q=livePendingIce.get(key)||[];q.push(signal.data);livePendingIce.set(key,q)}}
   }
 }
-function updateLiveMeta(room){const c=room.viewerCount||0;$("liveViewerCount").innerHTML=`${icon("user")} ${compact(c)}`;const m=$("liveRoomMeta");if(m)m.textContent=`${compact(c)} watching`;if(liveViewersOpen)renderLiveViewers()}
+const liveCount=n=>n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);
+function updateLiveMeta(room){const c=liveCount(room.viewerCount||0);$("liveViewerCount").innerHTML=`${icon("user")} ${c}`;const m=$("liveRoomMeta");if(m)m.textContent=`${c} watching`;if(liveViewersOpen)renderLiveViewers()}
 function requestLeaveLive(){if(liveRole==="host"&&!confirm("End your live for everyone?"))return;leaveLive()}
 /**
  * Chat is updated incrementally: each event is added to the DOM exactly once, so nothing flickers or
@@ -1595,7 +1607,7 @@ function requestLeaveLive(){if(liveRole==="host"&&!confirm("End your live for ev
  */
 const JOIN_VISIBLE_MS=5000;
 let liveSeenHearts=new Set();
-function renderLiveHearts(hearts){for(const h of hearts||[]){if(!h?.id||liveSeenHearts.has(h.id))continue;liveSeenHearts.add(h.id);if(h.username!==currentUser?.username)burstHeart(Math.min(h.count||1,6),h.reaction==="fire"?"fire":"heart")}if(liveSeenHearts.size>2000)liveSeenHearts=new Set([...liveSeenHearts].slice(-500))}
+function renderLiveHearts(hearts){for(const h of hearts||[]){if(!h?.id||liveSeenHearts.has(h.id))continue;liveSeenHearts.add(h.id);if(h.username===currentUser?.username)continue;const n=Math.min(h.count||1,6),kind=h.emoji||(h.reaction==="fire"?"fire":"heart");if(h.emoji)setTimeout(()=>{if(liveRoom)burstHeart(n,kind)},Math.random()*2400);else burstHeart(n,kind)}if(liveSeenHearts.size>2000)liveSeenHearts=new Set([...liveSeenHearts].slice(-500))}
 const LIVE_COMMENT_MS=13000; // join pops and system notes fade after this; comments stay until the stack overflows
 const LIVE_MAX_ITEMS=40;     // once the stack is fuller than this, the oldest comments slide up into the faded edge
 let liveViewersOpen=false;
@@ -1624,7 +1636,7 @@ function renderLiveEvents(events,initial=false){
     if(e.type==="join"){
       if(initial||e.username===currentUser?.username)continue;
       if(age>20000)continue;
-      const last=liveJoinShown.get(e.username)||0;if(Date.now()-last<JOIN_VISIBLE_MS)continue;
+      if(liveJoinShown.has(e.username))continue; // announced once per live, when they get in
       liveJoinShown.set(e.username,Date.now());
       const el=document.createElement("div");el.className="liveEvent liveJoinToast";el.dataset.user=e.username;
       el.innerHTML=`${avatarHTML(e.username,"chatAvatar")}<span><b>${userTag(e)}</b> joined</span><span class="joinWave">👋</span>`;
@@ -1658,8 +1670,8 @@ async function sendLiveComment(){
 function openLiveViewers(){if(!liveRoom)return;liveViewersOpen=true;$("liveViewersSheet")?.classList.add("show");$("liveViewersBackdrop")?.classList.add("show");renderLiveViewers()}
 function closeLiveViewers(){liveViewersOpen=false;$("liveViewersSheet")?.classList.remove("show");$("liveViewersBackdrop")?.classList.remove("show")}
 function renderLiveViewers(){
-  const list=$("liveViewersList");if(!list||!liveRoom)return;const names=liveRoom.viewers||[];
-  const title=$("liveViewersTitle");if(title)title.textContent=`Watching · ${compact(names.length)}`;
+  const list=$("liveViewersList");if(!list||!liveRoom)return;const names=[...(liveRoom.viewers||[]),...(liveRoom.botViewers||[])];
+  const title=$("liveViewersTitle");if(title)title.textContent=`Watching · ${liveCount(liveRoom.viewerCount||0)}`;
   const sig=liveRoom.host+"|"+names.join(",");if(list.dataset.sig===sig)return;list.dataset.sig=sig;
   const host=`<div class="lvRow">${avatarHTML({username:liveRoom.host,avatarUrl:liveRoom.avatarUrl},"chatAvatar")}<span class="lvName">${userTag(liveUser(liveRoom))}</span><span class="lvTag host">Host</span></div>`;
   const rows=names.map(n=>`<div class="lvRow">${avatarHTML(n,"chatAvatar")}<span class="lvName">${userTag(n)}</span>${n===currentUser?.username?'<span class="lvTag">You</span>':""}</div>`).join("");
@@ -1673,8 +1685,8 @@ function sendLiveHeart(){
   liveHeartTimer=setTimeout(async()=>{const count=Math.min(12,liveHeartPending);liveHeartPending=0;liveHeartTimer=null;try{await liveApi("POST",{action:"event",roomId,type:"heart",reaction,count})}catch(e){}},1000);
 }
 function burstHeart(count=3,reaction=liveReaction){
-  const wrap=$("liveHearts");if(!wrap)return;
-  for(let i=0;i<Math.min(count,6);i++){const h=document.createElement("span");h.className=`floatingHeart ${reaction==="fire"?"floatingFire":""}`;h.textContent=reaction==="fire"?"🔥":"❤️";h.style.right=(5+Math.random()*12)+"%";h.style.animationDelay=(i*.12+Math.random()*.1)+"s";h.style.setProperty("--drift",(Math.random()*60-30)+"px");wrap.appendChild(h);setTimeout(()=>h.remove(),3400)}
+  const wrap=$("liveHearts");if(!wrap||wrap.childElementCount>40)return;
+  for(let i=0;i<Math.min(count,6);i++){const h=document.createElement("span");h.className=`floatingHeart ${reaction==="fire"?"floatingFire":""}`;h.textContent=reaction==="fire"?"🔥":reaction==="heart"?"❤️":reaction;h.style.right=(5+Math.random()*12)+"%";h.style.animationDelay=(i*.12+Math.random()*.1)+"s";h.style.setProperty("--drift",(Math.random()*60-30)+"px");wrap.appendChild(h);setTimeout(()=>h.remove(),3400)}
 }
 function toggleLiveCamera(){if(!liveStream)return;const t=liveStream.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;toast(t.enabled?"Camera on":"Camera off")}
 function toggleLiveMic(){if(!liveStream)return;const t=liveStream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;toast(t.enabled?"Microphone on":"Microphone muted")}
@@ -1890,7 +1902,7 @@ setInterval(()=>{
   try{
     trimMap(avatarDir,1500);trimMap(nameDir,1500);
     if(postIndex.size>1200){let drop=postIndex.size-900;for(const k of postIndex.keys()){if(drop<=0)break;if(!document.getElementById("post-"+k)&&!document.querySelector(`[data-id="${CSS.escape(k)}"]`)){postIndex.delete(k);drop--}}}
-    trimSet(notificationSeenIds,600);trimSet(liveSeenEvents,800);trimSet(liveSeenSignals,800);trimSet(liveSeenHearts,800);trimMap(liveJoinShown,300);trimMap(liveViewerSeen,300);
+    trimSet(notificationSeenIds,600);trimSet(liveSeenEvents,4000);trimSet(liveSeenSignals,800);trimSet(liveSeenHearts,800);trimMap(liveJoinShown,300);trimMap(liveViewerSeen,300);
     if(typeof dmBannerSeen!=="undefined")trimSet(dmBannerSeen,400);
     // Release decoders/connections of videos far outside the screen (feed, reels, detail never keep more than needed).
     document.querySelectorAll("video[src]").forEach(v=>{if(v.srcObject||v.closest("#storyViewer,#liveModal,#callModal,#postDetailModal"))return;const r=v.getBoundingClientRect();if(r.bottom<-innerHeight*1.5||r.top>innerHeight*2.5){if(v.dataset.src){try{v.pause()}catch{}v.removeAttribute("src");v.load()}}});

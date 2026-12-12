@@ -371,3 +371,12 @@ body:has(#savedReelViewer.show) .igBubble{display:none!important}
 .igStoryName .vBadge{width:14px;height:14px;flex:none}
 .storyHeadRow .storyTime{font-size:13px;color:#ffffffbf}
 .storyProfileLink{gap:10px}
+
+/* ---- feed videos: smaller (no taller than 4:5, like Instagram) ---- */
+.post .postMedia.video{max-height:min(56vh,460px);object-fit:cover}
+/* ---- view counts ---- */
+.viewLine{font-size:13px;font-weight:700;margin-top:2px}
+.tileViews{position:absolute;left:6px;bottom:6px;z-index:3;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none}
+.reelViews{font-size:13px;font-weight:700;margin-top:6px}
+/* the Follow button showed on your own videos */
+.reelFollow[hidden]{display:none!important}
