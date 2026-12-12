@@ -854,7 +854,7 @@ const requestedResource = resource || (requestedAction ? "auth" : "posts");
           if (!followed) return null;
         }
         const { data: signedStory } = await admin.storage.from("creatorhub-media").createSignedUrl(st.story_data?.mediaPath || "", 3600);
-        return { id: st.id, username: st.username, ...st.story_data, createdAt: st.created_at, mediaUrl: signedStory?.signedUrl || "", avatarUrl: owner?.profile?.avatarUrl || owner?.profile?.avatarData || "", displayBadges: Array.isArray(owner?.profile?.displayBadges) ? owner.profile.displayBadges.slice(0, 2) : [], nameColor: owner?.profile?.nameColor || "default", isVerified: ["kervo", "developer", "support", "admin", "kervobot"].includes(st.username.toLowerCase()), isFounder: false, views: undefined, viewCount: 0, isSaved: false };
+        return { id: st.id, username: st.username, ...st.story_data, createdAt: st.created_at, mediaUrl: signedStory?.signedUrl || "", avatarUrl: owner?.profile?.avatarUrl || owner?.profile?.avatarData || "", displayBadges: Array.isArray(owner?.profile?.displayBadges) ? owner.profile.displayBadges.slice(0, 2) : [], nameColor: owner?.profile?.nameColor || "default", isVerified: !!owner?.profile?.isVerified || ["kervo", "developer", "support", "admin", "kervobot"].includes(st.username.toLowerCase()), isFounder: false, views: undefined, viewCount: 0, isSaved: false };
       }));
       return json({ stories: visibleStories.filter(Boolean) });
     }
